@@ -15,6 +15,7 @@ import {
   effectiveBlocked,
   fromOwnPage,
   isBlocked,
+  isWysebeeOrigin,
   originOf,
   splitBlocked,
   summary,
@@ -1157,6 +1158,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       const origin = originOf(String(msg.origin || ""));
       if (!origin || !SITE_MODES.includes(msg.mode)) {
         reply({ ok: false, error: "Only an http or https site can be added." });
+      } else if (isWysebeeOrigin(origin, await cloudServer())) {
+        // policy.js would never read it: Wysebee's own pages always ask.
+        reply({ ok: false, error: "wysebee" });
       } else {
         await setSite(origin, msg.mode);
         reply({ ok: true, origin });
@@ -1417,6 +1421,8 @@ async function handle(op, args, ctx = null) {
     blocked,
     native: op === "browser_mouse" && !!args.native,
     bookmarksAllowed,
+    // Its pages always ask, like wysebee.com's (policy.js).
+    server: await cloudServer(),
   });
   if (verdict.verdict === "deny") throw new Error(verdict.reason);
   if (verdict.verdict === "ask") {

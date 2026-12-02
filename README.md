@@ -117,6 +117,12 @@ check-in.
 - **Sites**: the sites that run without asking, each Trusted or Allow everything (which
   also closes tabs and fakes network responses without asking; meant for a web app under
   automated test).
+- **Wysebee's own pages always ask**: on wysebee.com and its subdomains (app.wysebee.com
+  among them) and on the Wysebee Cloud server this browser pairs with (the Server tab's,
+  self-hosted or not), every action asks first, whatever **Sites** says: no site level,
+  "Always allow" or mouse gesture lets the agent act there unasked, and the prompt offers
+  no "always". Such a site cannot be added under **Sites**. A blocked kind of request is
+  still refused there, and the agent may still close a tab it opened itself (`policy.js`).
 - **Off until you turn them on**: Fake network responses and Record videos start blocked;
   switch them to Allowed under **Agent → Permissions** in the side panel. Blocking one again ends what
   is running (a recording is still saved).

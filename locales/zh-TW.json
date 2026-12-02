@@ -58,6 +58,7 @@
     },
     "requests": {
       "intro": "被封鎖的請求會在所有網站上被直接拒絕，包括受信任的網站，不會詢問你。",
+      "wysebeeNote": "即使是允許的請求，在 Wysebee 自己的網頁（wysebee.com 與此瀏覽器配對的 Wysebee Cloud 伺服器）上也會先詢問你，無論網站的層級為何。",
       "blocked": "已封鎖",
       "allowed": "已允許",
       "blockAria": "封鎖：{{label}}",
@@ -176,16 +177,19 @@
     },
     "sites": {
       "intro": "這些網站不需詢問即可使用。其他網站都會先詢問你。只有 http 與 https 網頁可以被操作。",
+      "wysebeeNote": "Wysebee 自己的網頁（wysebee.com 與此瀏覽器配對的 Wysebee Cloud 伺服器）一律先詢問你，無論這裡如何設定。",
       "placeholder": "localhost:3000 或 https://example.com",
       "siteAria": "要新增的網站",
       "newLevelAria": "新網站的層級",
       "add": "新增網站",
       "invalid": "請輸入 http 或 https 網站，例如 localhost:3000 或 example.com。",
       "saveFailed": "只能新增 http 或 https 網站。",
+      "wysebee": "Wysebee 自己的網頁一律先詢問，因此無法新增。",
       "none": "還沒有。請在上方新增，或在確認提示中選擇「一律允許」。",
       "levelFor": "{{origin}} 的層級",
       "remove": "移除",
       "removeOrigin": "移除 {{origin}}",
+      "alwaysAsks": "一律詢問",
       "modes": {
         "auto": {
           "label": "受信任",

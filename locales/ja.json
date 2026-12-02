@@ -58,6 +58,7 @@
     },
     "requests": {
       "intro": "ブロックしたリクエストは、信頼済みのサイトも含むすべてのサイトで、確認なしに拒否されます。",
+      "wysebeeNote": "許可したリクエストでも、Wysebee 自身のページ（wysebee.com と、このブラウザがペアリングしている Wysebee Cloud サーバー）では、サイトのレベルにかかわらず先に確認します。",
       "blocked": "ブロック",
       "allowed": "許可",
       "blockAria": "ブロック：{{label}}",
@@ -176,16 +177,19 @@
     },
     "sites": {
       "intro": "これらのサイトは確認なしで使用できます。それ以外は先に確認します。操作できるのは http と https のページだけです。",
+      "wysebeeNote": "Wysebee 自身のページ（wysebee.com と、このブラウザがペアリングしている Wysebee Cloud サーバー）では、ここでの設定にかかわらず、常に先に確認します。",
       "placeholder": "localhost:3000 または https://example.com",
       "siteAria": "追加するサイト",
       "newLevelAria": "新しいサイトのレベル",
       "add": "サイトを追加",
       "invalid": "localhost:3000 や example.com のような http または https のサイトを入力してください。",
       "saveFailed": "追加できるのは http または https のサイトだけです。",
+      "wysebee": "Wysebee 自身のページは常に先に確認するため、追加できません。",
       "none": "まだありません。上で追加するか、確認画面で「常に許可」を選んでください。",
       "levelFor": "{{origin}} のレベル",
       "remove": "削除",
       "removeOrigin": "{{origin}} を削除",
+      "alwaysAsks": "常に確認",
       "modes": {
         "auto": {
           "label": "信頼済み",

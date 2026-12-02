@@ -6,7 +6,7 @@
 // it messages; every rule is the worker's. Each part is drawn again only when what it
 // shows changed, so a field being typed in is not replaced under the person.
 
-import { SITE_MODES } from "../policy.js";
+import { SITE_MODES, isWysebeeOrigin } from "../policy.js";
 import { checkServer } from "../cloud.js";
 import { LANGUAGE_NAMES, THEMES, approvalList, copyButton, el, fill, send, t, toSiteUrl, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
 
@@ -128,7 +128,7 @@ function render() {
   if (general) {
     // The link card, drawn above.
   } else if (agent && ui.sub === "sites") {
-    draw("body", ["sites", state.sites, ui.siteError], renderSites);
+    draw("body", ["sites", state.sites, state.server, ui.siteError], renderSites);
   } else if (agent && ui.sub === "requests") {
     draw("body", ["requests", state.blocked, state.bookmarksAllowed, state.uploadRecordings], renderRequests);
   } else if (agent) {
@@ -412,12 +412,14 @@ function renderSites() {
       return;
     }
     const res = await send({ type: "set_site", origin, mode: ui.siteMode });
-    ui.siteError = res?.ok ? "" : t("settings.sites.saveFailed");
+    ui.siteError = res?.ok ? "" : t(res?.error === "wysebee" ? "settings.sites.wysebee" : "settings.sites.saveFailed");
     delete drawn.body;
     await refresh();
   };
   fill($("tab-body"),
     el("p", { class: "muted small", text: t("settings.sites.intro") }),
+    // policy.js: whatever a Wysebee page's level says, it is never read.
+    el("p", { class: "muted small", text: t("settings.sites.wysebeeNote") }),
     el(
       "form",
       { class: "card stack", onsubmit: add },
@@ -443,6 +445,8 @@ function renderSites() {
               "li",
               { class: "row" },
               el("span", { class: "grow origin", text: origin, title: origin }),
+              // Stored before it was Wysebee's (the server changed): its level counts for nothing.
+              isWysebeeOrigin(origin, state.server) ? el("span", { class: "muted small", text: t("settings.sites.alwaysAsks") }) : null,
               modeSelect(mode, t("settings.sites.levelFor", { origin }), async (e) => {
                 await send({ type: "set_site", origin, mode: e.target.value });
                 await refresh();
@@ -474,6 +478,7 @@ function renderRequests() {
   };
   fill($("tab-body"),
     el("p", { class: "muted small", text: t("settings.requests.intro") }),
+    el("p", { class: "muted small", text: t("settings.requests.wysebeeNote") }),
     ...REQUEST_KINDS.flatMap((g) => [
       el("h2", { text: t(`settings.requests.groups.${g.group}`) }),
       el(

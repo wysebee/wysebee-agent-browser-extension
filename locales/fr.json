@@ -58,6 +58,7 @@
     },
     "requests": {
       "intro": "Une demande bloquée est refusée sur tous les sites, y compris ceux de confiance, sans vous demander.",
+      "wysebeeNote": "Les demandes autorisées vous demandent quand même d'abord sur les pages de Wysebee (wysebee.com et le serveur Wysebee Cloud auquel ce navigateur est associé), quel que soit le niveau du site.",
       "blocked": "Bloqué",
       "allowed": "Autorisé",
       "blockAria": "Bloquer : {{label}}",
@@ -176,16 +177,19 @@
     },
     "sites": {
       "intro": "Ces sites peuvent être utilisés sans demander. Tout le reste vous demande d'abord. Seules les pages http et https peuvent être contrôlées.",
+      "wysebeeNote": "Les pages de Wysebee (wysebee.com et le serveur Wysebee Cloud auquel ce navigateur est associé) vous demandent toujours d'abord, quels que soient les réglages ici.",
       "placeholder": "localhost:3000 ou https://example.com",
       "siteAria": "Site à ajouter",
       "newLevelAria": "Niveau du nouveau site",
       "add": "Ajouter le site",
       "invalid": "Saisissez un site http ou https, par exemple localhost:3000 ou example.com.",
       "saveFailed": "Seul un site http ou https peut être ajouté.",
+      "wysebee": "Les pages de Wysebee demandent toujours d'abord : elles ne peuvent pas être ajoutées.",
       "none": "Aucun pour l'instant. Ajoutez-en un ci-dessus, ou choisissez « Toujours autoriser » dans une demande.",
       "levelFor": "Niveau de {{origin}}",
       "remove": "Supprimer",
       "removeOrigin": "Supprimer {{origin}}",
+      "alwaysAsks": "Demande toujours",
       "modes": {
         "auto": {
           "label": "De confiance",

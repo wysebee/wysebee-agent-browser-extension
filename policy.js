@@ -12,6 +12,7 @@
 //   closing a tab on an "allow everything" site -> allow
 //   closing a tab you opened        -> ask    (always: plain trust never covers it)
 //   faking network responses        -> allow on an "allow everything" site, else ask (always)
+//   a Wysebee page                  -> ask    (always, with no "always": see below)
 //   mouse, inside an approved gesture -> allow (same tab and site, for a short while)
 //   stopping a scenario video       -> allow  (background.js, before policy: it only ends one)
 //   ending the task (browser_end_task) -> allow (background.js, before policy: it only takes the
@@ -57,6 +58,16 @@
 // the page see answers its server never gave, so like closing a tab it runs unasked only
 // on an "allow everything" site — a web app under automated test — and otherwise asks
 // every time, with no "always".
+
+// Wysebee's own pages — wysebee.com and its subdomains (app.wysebee.com among them), and
+// the Wysebee Cloud server this browser pairs with, self-hosted or not — always ask. The
+// agent works *for* Wysebee, so a page of Wysebee's is the one place where it could act
+// on its own account, its own settings or its own pairing; nothing set here, no site
+// level, no "Always allow" and no "allow everything", lets it do that unasked. Such a
+// prompt offers no "always". It sits below the blocked kinds (a block still refuses) and
+// above every site level and mouse gesture grant (a grant is renewed by each action, so
+// on a Wysebee page it would let the mouse go on unasked): every action there asks. The
+// one exception is closing a tab the probe opened itself, which holds nothing of anyone's.
 
 import { describeRules } from "./mock.js";
 
@@ -167,6 +178,26 @@ export function originOf(url) {
   }
 }
 
+// Wysebee's domain: it and every subdomain count as Wysebee's own pages.
+export const WYSEBEE_DOMAIN = "wysebee.com";
+
+/**
+ * Whether `origin` (as originOf gives it) is one of Wysebee's own pages: on wysebee.com or
+ * a subdomain of it, or the Wysebee Cloud server this browser pairs with (`server`, an
+ * origin as cloud.js's checkServer gives it).
+ */
+export function isWysebeeOrigin(origin, server = null) {
+  if (!origin) return false;
+  if (server && origin === server) return true;
+  let host;
+  try {
+    host = new URL(origin).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return host === WYSEBEE_DOMAIN || host.endsWith(`.${WYSEBEE_DOMAIN}`);
+}
+
 /**
  * Whether a message to the worker comes from one of this extension's own pages (the side
  * panel, the approval window), which alone may ask it anything. Judged by the page's
@@ -181,10 +212,13 @@ export function fromOwnPage(sender, id, base) {
 /**
  * @param {{op: string, tabOrigin: string|null, destOrigin?: string|null,
  *          sites: Record<string,string>, openedByProbe?: boolean,
- *          gestureGranted?: boolean, blocked?: Iterable<string>, native?: boolean}} input
+ *          gestureGranted?: boolean, blocked?: Iterable<string>, native?: boolean,
+ *          bookmarksAllowed?: boolean, server?: string|null}} input
+ *   `server` is the Wysebee Cloud this browser pairs with; its pages, like wysebee.com's, always ask.
  * @returns {{verdict: "allow"|"ask"|"deny", origin?: string, reason?: string,
- *            trustable?: boolean}}
- *   `trustable: false` means the prompt must not offer "always allow this site".
+ *            trustable?: boolean, wysebee?: boolean}}
+ *   `trustable: false` means the prompt must not offer "always allow this site";
+ *   `wysebee: true` means it asks because the page is Wysebee's own.
  */
 export function decide({
   op,
@@ -196,6 +230,7 @@ export function decide({
   blocked = [],
   native = false,
   bookmarksAllowed = false,
+  server = null,
 }) {
   if (!OPS.has(op)) return { verdict: "deny", reason: `Unknown operation ${op}.` };
   if (isBlocked(op, native, blocked)) {
@@ -221,11 +256,13 @@ export function decide({
       reason: "Only http and https pages can be controlled.",
     };
   }
+  // Above every site level and gesture grant: what is stored for a Wysebee page is never read.
+  if (isWysebeeOrigin(origin, server)) return { verdict: "ask", origin, trustable: false, wysebee: true };
+  if (op === "browser_mouse" && gestureGranted) return { verdict: "allow", origin };
   const mode = sites ? sites[origin] : undefined;
   if (op === "browser_close_tab" || op === "browser_mock") {
     return mode === "full" ? { verdict: "allow", origin } : { verdict: "ask", origin, trustable: false };
   }
-  if (op === "browser_mouse" && gestureGranted) return { verdict: "allow", origin };
   if (isTrusted(mode)) return { verdict: "allow", origin };
   return { verdict: "ask", origin };
 }

@@ -58,6 +58,7 @@
     },
     "requests": {
       "intro": "A blocked request is refused on every site, trusted ones included, without asking you.",
+      "wysebeeNote": "Allowed requests still ask you first on Wysebee's own pages (wysebee.com and the Wysebee Cloud server this browser pairs with), whatever a site's level.",
       "blocked": "Blocked",
       "allowed": "Allowed",
       "blockAria": "Block: {{label}}",
@@ -176,16 +177,19 @@
     },
     "sites": {
       "intro": "These sites may be used without asking. Everything else asks you first. Only http and https pages can be controlled.",
+      "wysebeeNote": "Wysebee's own pages (wysebee.com and the Wysebee Cloud server this browser pairs with) always ask you first, whatever is set here.",
       "placeholder": "localhost:3000 or https://example.com",
       "siteAria": "Site to add",
       "newLevelAria": "Level for the new site",
       "add": "Add site",
       "invalid": "Enter an http or https site, such as localhost:3000 or example.com.",
       "saveFailed": "Only an http or https site can be added.",
+      "wysebee": "Wysebee's own pages always ask first, so they cannot be added.",
       "none": "None yet. Add one above, or choose “Always allow” on a prompt.",
       "levelFor": "Level for {{origin}}",
       "remove": "Remove",
       "removeOrigin": "Remove {{origin}}",
+      "alwaysAsks": "Always asks",
       "modes": {
         "auto": {
           "label": "Trusted",

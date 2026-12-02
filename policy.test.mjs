@@ -25,6 +25,7 @@ import {
   summary,
   isBlocked,
   isTrusted,
+  isWysebeeOrigin,
   originOf,
   OFF_BY_DEFAULT,
   effectiveBlocked,
@@ -374,4 +375,45 @@ test("the panel's blocked list is stored as blocked kinds plus off-by-default ki
   const sent = ["browser_bookmarks", "browser_record"];
   const { blocked, allowedKinds } = splitBlocked(sent);
   assert.deepEqual(effectiveBlocked(blocked, allowedKinds), sent);
+});
+
+test("Wysebee's own pages: wysebee.com and its subdomains, and the server this browser pairs with", () => {
+  for (const origin of ["https://wysebee.com", "https://app.wysebee.com", "http://dev.app.wysebee.com:8080", "https://WWW.WYSEBEE.COM"]) {
+    assert.equal(isWysebeeOrigin(origin), true, origin);
+  }
+  // A self-hosted Wysebee Cloud is Wysebee's too, but only exactly its origin.
+  assert.equal(isWysebeeOrigin("http://localhost:8000", "http://localhost:8000"), true);
+  assert.equal(isWysebeeOrigin("http://localhost:3000", "http://localhost:8000"), false);
+  for (const origin of ["https://notwysebee.com", "https://wysebee.com.evil.example", "https://wysebee.co", null, "", "not a url"]) {
+    assert.equal(isWysebeeOrigin(origin, null), false, String(origin));
+  }
+});
+
+test("a Wysebee page always asks, with no 'always', whatever the site levels say", () => {
+  const server = "https://cloud.example.com";
+  const sites = {
+    "https://app.wysebee.com": "full",
+    "https://wysebee.com": "auto",
+    [server]: "full",
+  };
+  for (const tabOrigin of ["https://app.wysebee.com", "https://wysebee.com", "https://docs.wysebee.com", server]) {
+    for (const op of [...OPS].filter((o) => !["browser_tabs", "browser_bookmarks", "browser_navigate", "browser_open_tab"].includes(o))) {
+      const d = decide({ op, tabOrigin, sites, server, gestureGranted: true });
+      assert.deepEqual(d, { verdict: "ask", origin: tabOrigin, trustable: false, wysebee: true }, `${op} on ${tabOrigin}`);
+    }
+  }
+  // Going to one is judged by where it goes, from a trusted tab too.
+  for (const op of ["browser_navigate", "browser_open_tab"]) {
+    const d = decide({ op, tabOrigin: "https://ok.example", destOrigin: "https://app.wysebee.com", sites: { ...sites, ...base.sites } });
+    assert.equal(d.verdict, "ask", op);
+    assert.equal(d.trustable, false, op);
+  }
+  // The same site levels still apply everywhere else.
+  assert.equal(decide({ op: "browser_click", tabOrigin: "https://ok.example", ...base, server }).verdict, "allow");
+});
+
+test("a Wysebee page still refuses a blocked kind, and still lets the probe close its own tab", () => {
+  const d = decide({ op: "browser_click", tabOrigin: "https://app.wysebee.com", sites: {}, blocked: ["browser_click"] });
+  assert.equal(d.verdict, "deny");
+  assert.equal(decide({ op: "browser_close_tab", tabOrigin: "https://app.wysebee.com", sites: {}, openedByProbe: true }).verdict, "allow");
 });

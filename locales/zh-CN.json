@@ -58,6 +58,7 @@
     },
     "requests": {
       "intro": "被阻止的请求会在所有网站上被直接拒绝，包括受信任的网站，不会询问你。",
+      "wysebeeNote": "即使是允许的请求，在 Wysebee 自己的页面（wysebee.com 和此浏览器配对的 Wysebee Cloud 服务器）上也会先询问你，无论网站的级别如何。",
       "blocked": "已阻止",
       "allowed": "已允许",
       "blockAria": "阻止：{{label}}",
@@ -176,16 +177,19 @@
     },
     "sites": {
       "intro": "这些网站无需询问即可使用。其他网站都会先询问你。只有 http 和 https 页面可以被操控。",
+      "wysebeeNote": "Wysebee 自己的页面（wysebee.com 和此浏览器配对的 Wysebee Cloud 服务器）总是先询问你，无论这里如何设置。",
       "placeholder": "localhost:3000 或 https://example.com",
       "siteAria": "要添加的网站",
       "newLevelAria": "新网站的级别",
       "add": "添加网站",
       "invalid": "请输入 http 或 https 网站，例如 localhost:3000 或 example.com。",
       "saveFailed": "只能添加 http 或 https 网站。",
+      "wysebee": "Wysebee 自己的页面总是先询问，因此不能添加。",
       "none": "还没有。请在上方添加，或在确认提示中选择“始终允许”。",
       "levelFor": "{{origin}} 的级别",
       "remove": "移除",
       "removeOrigin": "移除 {{origin}}",
+      "alwaysAsks": "总是询问",
       "modes": {
         "auto": {
           "label": "受信任",

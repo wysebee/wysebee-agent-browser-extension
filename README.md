@@ -130,8 +130,15 @@ given to it (`name_taken` with `reconnect`: an agent made for this kind of brows
 browser holds now), the panel and the welcome page ask whether to use it; it keeps its chats,
 settings and tools. On yes, the extension starts a code and claims it with `reconnect` as the
 signed-in person (`POST /claim` with their token), as Wysebee's website does after a code is
-typed. When the agent is held by another browser, or is another kind of agent, they say so
-and ask for another name. A self-hosted server with no sign-in
+typed.
+
+When another of the person's browsers holds that agent (`replace`: say the extension was
+removed and installed again, or a profile wiped, so it never unpaired), they say the agent
+is paired with another browser and that continuing unpairs it. On **Unpair the other
+browser and use it**, the claim also carries `replace`, and Wysebee Cloud unpairs that
+browser and gives the agent to this one (wysebee-cloud 2026-12-09; an older cloud refuses,
+and the person picks another name). An agent of another kind is said to be unusable here,
+and another name asked for. A self-hosted server with no sign-in
 (`auth.mode` `none`) pairs the same way with no sign-in window. A server whose sign-in the
 extension cannot do (a self-hosted access token, or no sign-in configured) says so and pairs
 with a code instead (below); **Pair with a code instead** is always offered too.

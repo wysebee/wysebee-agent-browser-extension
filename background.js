@@ -1101,9 +1101,11 @@ async function signIn(intent, typed) {
  * chats, settings and tools. As Wysebee's own "reconnect" after a code is typed: a code is
  * started here and claimed with `reconnect` as the signed-in person (their token, kept from
  * the sign-in; signed in again if it has gone). The cloud says whether it may: only an agent
- * made for this kind of device, which no browser holds now. Answers as signIn().
+ * made for this kind of device, which no browser holds now — or, with `replace` (the person
+ * was told it is paired with another browser, and that continuing unpairs that one), one
+ * another browser holds, which the cloud then unpairs. Answers as signIn().
  */
-async function reconnectAgent(typed) {
+async function reconnectAgent(typed, replace = false) {
   const name = checkName(typed);
   if (!name) return { ok: false, error: "invalid_name" };
   if (polls(await loadLink())) return { ok: false, error: "already" };
@@ -1131,7 +1133,7 @@ async function reconnectAgent(typed) {
   // Nobody polls the code if the claim fails: the cloud lets it run out.
   let claimed = null;
   try {
-    claimed = await exchange(cloudFetch, claimRequest(server, offer.accessToken, { code: started_.code, name, reconnect: true }));
+    claimed = await exchange(cloudFetch, claimRequest(server, offer.accessToken, { code: started_.code, name, reconnect: true, replace }));
   } catch {
     return { ok: false, error: "unreachable", server };
   }
@@ -1346,7 +1348,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       reply(await signIn(msg.intent === "sign_up" ? "sign_up" : "sign_in", msg.name));
     } else if (msg.type === "reconnect_agent") {
       // After a name taken by an agent this browser may be given to: the person said yes.
-      reply(await reconnectAgent(msg.name));
+      reply(await reconnectAgent(msg.name, msg.replace === true));
     } else if (msg.type === "unpair" || msg.type === "sign_out") {
       // Sign out: forgotten here whatever the cloud says (`told` is whether it heard), and
       // the next sign-in asks who the person is again. The agent stays in Wysebee.

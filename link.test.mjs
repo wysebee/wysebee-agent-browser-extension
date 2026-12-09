@@ -136,11 +136,14 @@ test("a refusal is said by its code: a name's, a lost offer, or other", () => {
 });
 
 test("a name taken says which agent has it, and whether this browser may be given to it", () => {
-  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research", label: "Research" }, reconnect: true }), {
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research", label: "Research" }, reconnect: true, replace: false }), {
     agent: { name: "research", label: "Research" },
     reconnect: true,
+    replace: false,
   });
-  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" } }), { agent: { name: "research", label: "research" }, reconnect: false });
+  // Held by another browser: it may replace it (a cloud from before 2026-12-09 never says so).
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" }, reconnect: false, replace: true }).replace, true);
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" } }), { agent: { name: "research", label: "research" }, reconnect: false, replace: false });
   assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" }, reconnect: "yes" }).reconnect, false);
   assert.equal(nameTakenOf({ code: "name_taken" }), null);
   assert.equal(nameTakenOf({ code: "name_taken", agent: "research" }), null);

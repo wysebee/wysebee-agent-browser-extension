@@ -371,7 +371,16 @@ test("a name taken asks to use that agent when it may, and says why when it may 
   assert.equal(busy.kids[2].kids[0].allText, en.signin.reconnect.using);
   assert.equal(busy.kids[2].kids[0].disabled, true);
   assert.ok(busy.allText.includes("“research”"), "an agent with no label goes by its name");
-  // Another browser holds it, or it is another kind of agent: said, nothing offered.
+  // Another browser holds it: said plainly, and continuing unpairs that browser.
+  const replace = reconnectPrompt({ agent, reconnect: false, replace: true }, { onUse: () => used.push("replace"), onOther() {} });
+  assert.equal(replace.className, "notice warn stack");
+  assert.ok(replace.allText.includes(en.signin.reconnect.replaceAsk.replace("{{label}}", "Research").replace("{{name}}", "research")));
+  const unpairIt = replace.kids[2].kids[0];
+  assert.equal(unpairIt.allText, en.signin.reconnect.replaceUse.replace("{{label}}", "Research"));
+  assert.equal(unpairIt.className, "btn danger solid");
+  unpairIt.listeners.click();
+  assert.deepEqual(used, ["use", "other", "replace"]);
+  // Another kind of agent: said, nothing offered.
   const no = reconnectPrompt({ agent, reconnect: false }, { onUse() {}, onOther() {} });
   assert.equal(no.tag, "p");
   assert.equal(no.allText, en.signin.reconnect.inUse.replace("{{label}}", "Research"));
@@ -539,12 +548,20 @@ test("the welcome page asks to sign up or sign in first, pairs, and says what co
   signInAnswer = () => new Promise((resolve) => (reconnected = resolve));
   useIt().listeners.click();
   await settle();
-  assert.deepEqual(sent[0], { type: "reconnect_agent", name: "Research" });
+  assert.deepEqual(sent[0], { type: "reconnect_agent", name: "Research", replace: false });
   assert.ok(byText(fr.signin.reconnect.using).disabled);
-  // Meanwhile another browser took it: said, nothing offered.
-  reconnected({ ok: false, error: "name_taken", agent: { name: "research", label: "Research" }, reconnect: false });
+  // Meanwhile another browser took it: the page says so, and continuing unpairs that browser.
+  reconnected({ ok: false, error: "name_taken", agent: { name: "research", label: "Research" }, reconnect: false, replace: true });
   await settle();
   await settle();
+  assert.ok(text().includes(fr.signin.reconnect.replaceAsk.replace("{{label}}", "Research").replace("{{name}}", "research")));
+  sent.length = 0;
+  signInAnswer = async () => ({ ok: false, error: "name_taken", agent: { name: "research", label: "Research" }, reconnect: false });
+  byText(fr.signin.reconnect.replaceUse.replace("{{label}}", "Research")).listeners.click();
+  await settle();
+  await settle();
+  assert.deepEqual(sent[0], { type: "reconnect_agent", name: "Research", replace: true });
+  // An agent of another kind: said, nothing offered.
   assert.ok(text().includes(fr.signin.reconnect.inUse.replace("{{label}}", "Research")));
   assert.equal(useIt(), undefined);
 

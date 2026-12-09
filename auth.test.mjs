@@ -161,6 +161,9 @@ test("a claim is made as the signed-in person, with reconnect only when asked", 
   assert.equal(r.init.method, "POST");
   assert.equal(r.init.headers.Authorization, "Bearer tok");
   assert.deepEqual(JSON.parse(r.init.body), { code: "ABCD2345", name: "Research", reconnect: true });
+  // Replacing the browser that holds it: only with reconnect.
+  assert.deepEqual(JSON.parse(claimRequest(S, "tok", { code: "C", name: "R", reconnect: true, replace: true }).init.body), { code: "C", name: "R", reconnect: true, replace: true });
+  assert.deepEqual(JSON.parse(claimRequest(S, "tok", { code: "C", name: "R", replace: true }).init.body), { code: "C", name: "R" });
   const open = claimRequest(S, "", { code: "ABCD2345", name: "Research" });
   assert.equal(open.init.headers.Authorization, undefined);
   assert.deepEqual(JSON.parse(open.init.body), { code: "ABCD2345", name: "Research" });

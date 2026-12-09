@@ -73,11 +73,11 @@ async function signIn(intent) {
   // A reconnect keeps its question showing, as "Connecting…", until it is answered.
   if (intent !== "reconnect") ui.taken = null;
   draw(last);
-  const res = await send(intent === "reconnect" ? { type: "reconnect_agent", name } : { type: "sign_in", intent, name });
+  const res = await send(intent === "reconnect" ? { type: "reconnect_agent", name, replace: !!ui.taken?.replace } : { type: "sign_in", intent, name });
   ui.signingIn = "";
   ui.taken = null;
   if (res?.error === "name_taken" && res.agent) {
-    ui.taken = { agent: res.agent, reconnect: !!res.reconnect };
+    ui.taken = { agent: res.agent, reconnect: !!res.reconnect, replace: !!res.replace };
   } else if (!res?.ok && res?.error !== "already") {
     ui.error = signInErrorText(res, last?.server || SERVER);
     ui.useCode = res?.error === "no_sign_in";

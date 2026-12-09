@@ -176,13 +176,16 @@ export function offerRequest(server, accessToken) {
  * POST /claim as the signed-in person (or, on an open self-hosted server, its owner): give
  * the link waiting with `code` to them. With `reconnect`, to the agent of that name, which
  * the cloud allows only for an agent made for this kind of device that no browser holds now
- * — what the person confirmed here after a `name_taken` (2026-12-09).
+ * — what the person confirmed here after a `name_taken` (2026-12-09). With `replace` too, an
+ * agent another of the person's browsers holds is given to this one, that browser unpaired.
  */
-export function claimRequest(server, accessToken, { code, name, reconnect = false }) {
+export function claimRequest(server, accessToken, { code, name, reconnect = false, replace = false }) {
   const headers = { "Content-Type": "application/json", Accept: "application/json" };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const body = { code, name };
   if (reconnect) body.reconnect = true;
+  // With `replace`, the browser that holds the agent now is unpaired first (2026-12-09).
+  if (reconnect && replace) body.replace = true;
   return { url: `${server}${CLAIM}`, init: { method: "POST", headers, body: JSON.stringify(body) } };
 }
 

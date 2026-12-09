@@ -367,7 +367,9 @@
       "use": "Use “{{label}}”",
       "using": "Connecting…",
       "other": "Choose another name",
-      "inUse": "You already have an agent named “{{label}}”, and it cannot be used for this browser: another browser is paired with it, or it is a different kind of agent. Choose another name."
+      "inUse": "You already have an agent named “{{label}}”, and it is not an agent for this kind of browser, so it cannot be used here. Choose another name.",
+      "replaceAsk": "You already have an agent named “{{label}}” (@{{name}}), and it is paired with another browser now. Continue to unpair that browser and use this agent here?",
+      "replaceUse": "Unpair the other browser and use “{{label}}”"
     }
   }
 }

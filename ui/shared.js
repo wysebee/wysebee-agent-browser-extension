@@ -154,25 +154,34 @@ export function signInErrorText(res, server) {
 }
 
 /**
- * After a name taken (`taken`: the worker's `{agent, reconnect}`): when this browser may be
- * given to that agent (made for this kind of device, held by no browser now), ask whether to
- * use it — it keeps its chats, settings and tools — or choose another name; when it may not,
- * say why. `busy`: a reconnect under way.
+ * After a name taken (`taken`: the worker's `{agent, reconnect, replace}`): when this browser
+ * may be given to that agent (made for this kind of device), ask whether to use it — it keeps
+ * its chats, settings and tools — or choose another name. When another browser holds it
+ * (`replace`), say so: continuing unpairs that browser. When it may not, say why. `busy`: a
+ * reconnect under way.
  */
 export function reconnectPrompt(taken, { onUse, onOther, busy = false }) {
   const label = taken.agent.label || taken.agent.name;
-  if (!taken.reconnect) {
+  if (!taken.reconnect && !taken.replace) {
     return el("p", { class: "error small", role: "alert", text: t("signin.reconnect.inUse", { label }) });
   }
+  // Held by another browser: said plainly, since continuing unpairs that browser.
+  const replace = !taken.reconnect;
   return el(
     "div",
-    { class: "notice stack", role: "alert" },
-    el("p", { class: "strong", text: t("signin.reconnect.ask", { label, name: taken.agent.name }) }),
+    { class: replace ? "notice warn stack" : "notice stack", role: "alert" },
+    el("p", { class: "strong", text: t(replace ? "signin.reconnect.replaceAsk" : "signin.reconnect.ask", { label, name: taken.agent.name }) }),
     el("p", { class: "small", text: t("signin.reconnect.keeps") }),
     el(
       "div",
       { class: "row" },
-      el("button", { type: "button", class: "btn primary", disabled: busy, text: t(busy ? "signin.reconnect.using" : "signin.reconnect.use", { label }), onclick: onUse }),
+      el("button", {
+        type: "button",
+        class: replace ? "btn danger solid" : "btn primary",
+        disabled: busy,
+        text: t(busy ? "signin.reconnect.using" : replace ? "signin.reconnect.replaceUse" : "signin.reconnect.use", { label }),
+        onclick: onUse,
+      }),
       el("button", { type: "button", class: "btn", disabled: busy, text: t("signin.reconnect.other"), onclick: onOther }),
     ),
   );

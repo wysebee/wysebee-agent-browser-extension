@@ -249,12 +249,13 @@ export function refusalOf(body) {
 
 /**
  * What a `name_taken` refusal says: the agent that has the name, and whether this browser may
- * be given to it (`reconnect`: the cloud's answer — an agent made for this kind of device,
- * which no browser holds now). Null for anything else.
+ * be given to it — the cloud's answer, for an agent made for this kind of device only:
+ * `reconnect` when no browser holds it now, `replace` when another browser does (giving it to
+ * this one unpairs that one, 2026-12-09). Null for anything else.
  */
 export function nameTakenOf(body) {
   if (body?.code !== "name_taken" || !body.agent || typeof body.agent !== "object") return null;
-  return { agent: agentOf(body.agent), reconnect: body.reconnect === true };
+  return { agent: agentOf(body.agent), reconnect: body.reconnect === true, replace: body.replace === true };
 }
 
 function agentOf(raw) {

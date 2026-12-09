@@ -276,7 +276,7 @@
     "pageTitle": "Welcome to Wysebee Agent",
     "title": "Welcome to Wysebee Agent",
     "lead": "Your browser, as an agent of its own. Sign in to Wysebee and this browser pairs by itself; then ask Claude, ChatGPT or any AI app that speaks MCP to work in your tabs, only where and when you allow it.",
-    "paired": "You are all set: this browser is paired as “{{label}}”.",
+    "paired": "Signed in: this browser is paired as “{{label}}”.",
     "features": {
       "title": "What you can do with Wysebee",
       "test": {
@@ -344,7 +344,63 @@
     "openCloud": "Open Wysebee Cloud",
     "openPanel": "Open the side panel",
     "panelFallback": "The side panel could not be opened from here. Click the bee in the browser's toolbar instead.",
-    "server": "Wysebee Cloud: {{server}}"
+    "server": "Wysebee Cloud: {{server}}",
+    "setup": {
+      "steps": {
+        "signIn": "Sign in",
+        "connect": "Connect your AI app",
+        "try": "Try it",
+        "done": "All set"
+      },
+      "stepOf": "Step {{n}} of {{total}}: {{title}}",
+      "back": "Back",
+      "copy": "Copy",
+      "copied": "Copied",
+      "connect": {
+        "intro": "Add Wysebee to your AI app once, as an MCP server. Already connected one before? Skip this step.",
+        "url": "Wysebee's MCP server URL",
+        "docs": "Step-by-step guide on wysebee.com",
+        "next": "Next: try it",
+        "skip": "Skip, my AI app is already connected"
+      },
+      "apps": {
+        "vscode": {
+          "name": "VS Code + GitHub Copilot",
+          "add": "Add to VS Code",
+          "step1": "Click Add to VS Code, let your browser open VS Code, and choose Install on the page it shows.",
+          "step2": "VS Code opens the Wysebee sign-in in your browser: sign in with the same account as here.",
+          "step3": "Open Copilot Chat, switch it to Agent mode, and check that the Wysebee tools are on in the tools menu."
+        },
+        "claude": {
+          "name": "Claude",
+          "step1": "In Claude, open Settings → Connectors and choose Add custom connector.",
+          "step2": "Name it Wysebee and paste the URL below. Leave the OAuth client fields empty.",
+          "step3": "Click Connect and sign in with the same Wysebee account as here.",
+          "step4": "In a chat, turn on the Wysebee connector from the tools menu."
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "step1": "In ChatGPT, open Settings → Apps & Connectors and choose Create. You may need to turn on Developer mode under Advanced settings first.",
+          "step2": "Name it Wysebee, paste the URL below as the MCP server URL, and choose OAuth.",
+          "step3": "Create it, and sign in with the same Wysebee account as here.",
+          "step4": "In a chat, add Wysebee from the + menu."
+        }
+      },
+      "try": {
+        "intro": "In a new chat in the AI app you connected, ask:",
+        "list": "List my Wysebee agents.",
+        "listThen": "You should see “{{label}}” (@{{name}}), this browser, among them.",
+        "act": "Ask @{{name}} to open https://example.com and tell me the page's heading.",
+        "actThen": "This browser asks you to allow example.com first: allow it, and the answer comes back to your chat.",
+        "worked": "It worked",
+        "skip": "Skip this step"
+      },
+      "done": {
+        "text": "This browser is now an agent your AI apps can use. Ask for anything you would do in your tabs; it asks before acting on a site you have not allowed.",
+        "ideas": "Ideas: what you can do",
+        "guide": "Browser extension guide"
+      }
+    }
   },
   "signin": {
     "title": "Sign in to Wysebee",

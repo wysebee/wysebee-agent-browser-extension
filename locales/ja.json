@@ -276,7 +276,7 @@
     "pageTitle": "Wysebee Agent へようこそ",
     "title": "Wysebee Agent へようこそ",
     "lead": "あなたのブラウザーを、独立したエージェントに。Wysebee にサインインするとこのブラウザーが自動でペアリングされます。あとは Claude、ChatGPT など MCP 対応の AI アプリにタブでの作業を任せるだけ。許可した場所とタイミングだけで動きます。",
-    "paired": "準備完了です：このブラウザーは「{{label}}」としてペアリングされました。",
+    "paired": "サインイン済み: このブラウザーは「{{label}}」としてペアリングされています。",
     "features": {
       "title": "Wysebee でできること",
       "test": {
@@ -344,7 +344,63 @@
     "openCloud": "Wysebee Cloud を開く",
     "openPanel": "サイドパネルを開く",
     "panelFallback": "ここからサイドパネルを開けませんでした。ブラウザーのツールバーにあるハチのアイコンをクリックしてください。",
-    "server": "Wysebee Cloud：{{server}}"
+    "server": "Wysebee Cloud：{{server}}",
+    "setup": {
+      "steps": {
+        "signIn": "サインイン",
+        "connect": "AI アプリを接続",
+        "try": "試してみる",
+        "done": "完了"
+      },
+      "stepOf": "ステップ {{n}}/{{total}}: {{title}}",
+      "back": "戻る",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "connect": {
+        "intro": "Wysebee を MCP サーバーとして AI アプリに一度追加します。以前に接続済みなら、このステップはスキップできます。",
+        "url": "Wysebee の MCP サーバー URL",
+        "docs": "wysebee.com の手順ガイド",
+        "next": "次へ: 試してみる",
+        "skip": "スキップ (AI アプリは接続済み)"
+      },
+      "apps": {
+        "vscode": {
+          "name": "VS Code + GitHub Copilot",
+          "add": "VS Code に追加",
+          "step1": "「VS Code に追加」をクリックし、ブラウザーに VS Code を開かせて、表示されたページで Install を選びます。",
+          "step2": "VS Code がブラウザーで Wysebee のサインインを開きます。ここと同じアカウントでサインインしてください。",
+          "step3": "Copilot Chat を開いて Agent モードに切り替え、ツールメニューで Wysebee のツールがオンになっていることを確認します。"
+        },
+        "claude": {
+          "name": "Claude",
+          "step1": "Claude で「設定 → コネクタ」を開き、「カスタムコネクタを追加」を選びます。",
+          "step2": "名前を Wysebee にして、下の URL を貼り付けます。OAuth クライアントの欄は空のままにします。",
+          "step3": "「接続」をクリックし、ここと同じ Wysebee アカウントでサインインします。",
+          "step4": "チャットで、ツールメニューから Wysebee コネクタをオンにします。"
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "step1": "ChatGPT で「設定 → アプリとコネクタ」を開き、「作成」を選びます。先に詳細設定で開発者モードをオンにする必要がある場合があります。",
+          "step2": "名前を Wysebee にして、下の URL を MCP サーバー URL として貼り付け、OAuth を選びます。",
+          "step3": "作成し、ここと同じ Wysebee アカウントでサインインします。",
+          "step4": "チャットで、+ メニューから Wysebee を追加します。"
+        }
+      },
+      "try": {
+        "intro": "接続した AI アプリで新しいチャットを開き、次のように頼んでみてください:",
+        "list": "私の Wysebee エージェントを一覧表示して。",
+        "listThen": "その中に、このブラウザー「{{label}}」(@{{name}}) が表示されるはずです。",
+        "act": "@{{name}} に https://example.com を開いて、ページの見出しを教えてと頼んで。",
+        "actThen": "このブラウザーがまず example.com を許可するか尋ねます。許可すると、答えがチャットに返ってきます。",
+        "worked": "うまくいった",
+        "skip": "このステップをスキップ"
+      },
+      "done": {
+        "text": "このブラウザーは、AI アプリから使えるエージェントになりました。タブでやることを何でも頼んでください。許可していないサイトでは、操作する前に確認します。",
+        "ideas": "活用アイデア",
+        "guide": "拡張機能ガイド"
+      }
+    }
   },
   "signin": {
     "title": "Wysebee にサインイン",

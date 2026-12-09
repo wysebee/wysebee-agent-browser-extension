@@ -410,7 +410,7 @@ test("the welcome page asks to sign up or sign in first, pairs, and says what co
   chrome.sidePanel = { open: (options) => openPanel(options) };
   const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-  const { DOCS, FEATURES, STEPS, render } = await import("./ui/welcome.js");
+  const { APPS, DOCS, FEATURES, SETUP, STEPS, USE_CASES, mcpUrl, render, vscodeInstallUrl } = await import("./ui/welcome.js");
   const { SERVER } = await import("./server.js");
   await settle();
 
@@ -485,16 +485,91 @@ test("the welcome page asks to sign up or sign in first, pairs, and says what co
   await settle();
   assert.ok(text().includes(fr.welcome.paired.replace("{{label}}", "Research")));
   assert.ok(text().includes(fr.signin.signedInAs.replace("{{account}}", "ana@example.test")));
-  assert.equal(links()[0].attrs.href, "https://wysebee.example.com");
-  assert.equal(links()[0].allText, fr.welcome.openCloud);
   assert.equal(input(), undefined);
+
+  // Paired: the rest of the setup, a step at a time, in place of "How it works".
+  assert.ok(!text().includes(fr.welcome.steps.title));
+  const W = fr.welcome.setup;
+  const current = () => find(page.welcome, (n) => n.attrs["aria-current"] === "step")[0].allText;
+  const stepOf = (key) => W.stepOf.replace("{{n}}", String(SETUP.indexOf(key) + 1)).replace("{{total}}", "4").replace("{{title}}", W.steps[key]);
+  const linkTo = (label) => links().find((a) => a.allText === label);
+  assert.equal(current(), `2${W.steps.connect}`);
+  assert.ok(text().includes(stepOf("connect")));
+  assert.ok(text().includes(`✓${W.steps.signIn}`));
+  // Connect: VS Code + GitHub Copilot first, added in one click to this cloud's MCP server.
+  const mcp = "https://wysebee.example.com/assistant/mcp";
+  assert.equal(mcpUrl("https://wysebee.example.com/"), mcp);
+  assert.ok(text().includes(mcp));
+  const added = linkTo(W.apps.vscode.add).attrs.href;
+  assert.equal(added, vscodeInstallUrl("https://wysebee.example.com"));
+  assert.ok(added.startsWith("https://insiders.vscode.dev/redirect/mcp/install?name=wysebee&config="));
+  assert.deepEqual(JSON.parse(decodeURIComponent(added.split("config=")[1])), { type: "http", url: mcp });
+  // Each app is a tab: its own steps and its section of the guide on wysebee.com.
+  const tab = (key) => find(page.welcome, (n) => n.attrs.role === "tab" && n.allText === W.apps[key].name)[0];
+  assert.deepEqual(APPS.map((a) => a.key), ["vscode", "claude", "chatgpt"]);
+  for (const { key, steps, docs } of [...APPS].reverse()) {
+    tab(key).listeners.click();
+    assert.equal(tab(key).attrs["aria-selected"], "true", key);
+    assert.equal(tab(key).className, "tab selected");
+    for (let i = 1; i <= steps; i++) assert.ok(text().includes(W.apps[key][`step${i}`]), `${key} ${i}`);
+    assert.equal(linkTo(W.connect.docs).attrs.href, docs);
+    assert.ok(docs.startsWith("https://www.wysebee.com/docs/mcp#"));
+    assert.equal(!!linkTo(W.apps.vscode.add), key === "vscode", key);
+    assert.ok(text().includes(mcp), key);
+  }
+  // The URL is copied as shown.
+  const copied = [];
+  Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async (s) => void copied.push(s) } }, configurable: true });
+  const copyButtons = () => find(page.welcome, (n) => n.tag === "button" && n.attrs["aria-label"] === W.copy);
+  copyButtons()[0].listeners.click();
+  await settle();
+  assert.deepEqual(copied, [mcp]);
+  // Skipped (connected before): try it, with this agent's name in the prompts.
+  assert.equal(byText(W.connect.next) !== undefined, true);
+  byText(W.connect.skip).listeners.click();
+  assert.equal(current(), `3${W.steps.try}`);
+  assert.ok(text().includes(stepOf("try")));
+  assert.ok(text().includes(W.try.list));
+  assert.ok(text().includes(W.try.listThen.replace("{{label}}", "Research").replace("{{name}}", "research")));
+  const act = W.try.act.replace("{{name}}", "research");
+  assert.ok(text().includes(act));
+  assert.ok(text().includes(W.try.actThen));
+  copyButtons()[1].listeners.click();
+  await settle();
+  assert.deepEqual(copied, [mcp, act]);
+  // Back, and on with Next: the same step.
+  byText(W.back).listeners.click();
+  assert.equal(current(), `2${W.steps.connect}`);
+  assert.equal(byText(W.back), undefined, "nothing before the first step");
+  byText(W.connect.next).listeners.click();
+  assert.equal(current(), `3${W.steps.try}`);
+  // It worked: all set, with Wysebee Cloud, ideas and the guide, and the side panel.
+  byText(W.try.worked).listeners.click();
+  assert.equal(current(), `4${W.steps.done}`);
+  assert.ok(text().includes(W.done.text));
+  assert.equal(linkTo(fr.welcome.openCloud).attrs.href, "https://wysebee.example.com");
+  assert.equal(linkTo(W.done.ideas).attrs.href, USE_CASES);
+  assert.equal(USE_CASES, "https://www.wysebee.com/use-cases");
+  assert.equal(linkTo(W.done.guide).attrs.href, DOCS[0].url);
+  byText(fr.welcome.openPanel).listeners.click();
+  await settle();
+  assert.deepEqual(opened, [{ windowId: 3 }]);
+  opened.length = 0;
+  assert.equal(byText(W.try.worked), undefined);
+  // Back to try, and skipped this time: all set all the same.
+  byText(W.back).listeners.click();
+  byText(W.try.skip).listeners.click();
+  assert.equal(current(), `4${W.steps.done}`);
 
   // Paired with a code (nobody signed in here), an agent with no label, and the build's server.
   state = { language: "fr", link: { phase: "paired", agent: { name: "research" } } };
   await render();
   assert.ok(text().includes(fr.welcome.paired.replace("{{label}}", "research")));
   assert.ok(!text().includes(fr.signin.signedInAs.split("{{")[0]));
-  assert.equal(links()[0].attrs.href, SERVER);
+  assert.equal(links().find((a) => a.allText === fr.welcome.openCloud).attrs.href, SERVER);
+  // Its prompts go by its name, as it has no label.
+  byText(fr.welcome.setup.back).listeners.click();
+  assert.ok(text().includes(fr.welcome.setup.try.listThen.replace("{{label}}", "research").replace("{{name}}", "research")));
   // An account with no email goes by its name.
   state = { ...state, account: { email: "", name: "Ana" } };
   await render();

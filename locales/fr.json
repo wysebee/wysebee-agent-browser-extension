@@ -276,7 +276,7 @@
     "pageTitle": "Bienvenue dans Wysebee Agent",
     "title": "Bienvenue dans Wysebee Agent",
     "lead": "Votre navigateur, un agent à part entière. Connectez-vous à Wysebee et ce navigateur s'associe tout seul ; demandez ensuite à Claude, ChatGPT ou toute application d'IA compatible MCP de travailler dans vos onglets, uniquement là où et quand vous l'autorisez.",
-    "paired": "Tout est prêt : ce navigateur est associé en tant que « {{label}} ».",
+    "paired": "Connecté : ce navigateur est associé sous le nom « {{label}} ».",
     "features": {
       "title": "Ce que vous pouvez faire avec Wysebee",
       "test": {
@@ -344,7 +344,63 @@
     "openCloud": "Ouvrir Wysebee Cloud",
     "openPanel": "Ouvrir le panneau latéral",
     "panelFallback": "Le panneau latéral n'a pas pu être ouvert d'ici. Cliquez plutôt sur l'abeille dans la barre d'outils du navigateur.",
-    "server": "Wysebee Cloud : {{server}}"
+    "server": "Wysebee Cloud : {{server}}",
+    "setup": {
+      "steps": {
+        "signIn": "Connexion",
+        "connect": "Connecter votre app d'IA",
+        "try": "Essayer",
+        "done": "Terminé"
+      },
+      "stepOf": "Étape {{n}} sur {{total}} : {{title}}",
+      "back": "Retour",
+      "copy": "Copier",
+      "copied": "Copié",
+      "connect": {
+        "intro": "Ajoutez Wysebee à votre app d'IA une fois, comme serveur MCP. Vous l'avez déjà fait ? Passez cette étape.",
+        "url": "URL du serveur MCP de Wysebee",
+        "docs": "Guide pas à pas sur wysebee.com",
+        "next": "Suivant : essayer",
+        "skip": "Passer, mon app d'IA est déjà connectée"
+      },
+      "apps": {
+        "vscode": {
+          "name": "VS Code + GitHub Copilot",
+          "add": "Ajouter à VS Code",
+          "step1": "Cliquez sur Ajouter à VS Code, laissez le navigateur ouvrir VS Code, puis choisissez Install sur la page qu'il affiche.",
+          "step2": "VS Code ouvre la connexion Wysebee dans votre navigateur : connectez-vous avec le même compte qu'ici.",
+          "step3": "Ouvrez Copilot Chat, passez en mode Agent et vérifiez que les outils Wysebee sont activés dans le menu des outils."
+        },
+        "claude": {
+          "name": "Claude",
+          "step1": "Dans Claude, ouvrez Paramètres → Connecteurs et choisissez Ajouter un connecteur personnalisé.",
+          "step2": "Nommez-le Wysebee et collez l'URL ci-dessous. Laissez vides les champs du client OAuth.",
+          "step3": "Cliquez sur Se connecter et connectez-vous avec le même compte Wysebee qu'ici.",
+          "step4": "Dans une conversation, activez le connecteur Wysebee depuis le menu des outils."
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "step1": "Dans ChatGPT, ouvrez Paramètres → Apps et connecteurs et choisissez Créer. Il faudra peut-être d'abord activer le mode développeur dans les paramètres avancés.",
+          "step2": "Nommez-le Wysebee, collez l'URL ci-dessous comme URL du serveur MCP et choisissez OAuth.",
+          "step3": "Créez-le, puis connectez-vous avec le même compte Wysebee qu'ici.",
+          "step4": "Dans une conversation, ajoutez Wysebee depuis le menu +."
+        }
+      },
+      "try": {
+        "intro": "Dans une nouvelle conversation de l'app d'IA connectée, demandez :",
+        "list": "Liste mes agents Wysebee.",
+        "listThen": "Vous devriez y voir « {{label}} » (@{{name}}), ce navigateur.",
+        "act": "Demande à @{{name}} d'ouvrir https://example.com et de me dire le titre de la page.",
+        "actThen": "Ce navigateur vous demande d'abord d'autoriser example.com : autorisez-le, et la réponse revient dans votre conversation.",
+        "worked": "Ça marche",
+        "skip": "Passer cette étape"
+      },
+      "done": {
+        "text": "Ce navigateur est désormais un agent que vos apps d'IA peuvent utiliser. Demandez tout ce que vous feriez dans vos onglets ; il demande avant d'agir sur un site que vous n'avez pas autorisé.",
+        "ideas": "Idées : ce que vous pouvez faire",
+        "guide": "Guide de l'extension"
+      }
+    }
   },
   "signin": {
     "title": "Se connecter à Wysebee",

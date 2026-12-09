@@ -276,7 +276,7 @@
     "pageTitle": "欢迎使用 Wysebee Agent",
     "title": "欢迎使用 Wysebee Agent",
     "lead": "让你的浏览器成为一个独立的智能体。登录 Wysebee，此浏览器就会自动配对；然后让 Claude、ChatGPT 或任何支持 MCP 的 AI 应用在你的标签页中工作，仅在你允许的地方和时间。",
-    "paired": "一切就绪：此浏览器已配对为“{{label}}”。",
+    "paired": "已登录：此浏览器已配对为“{{label}}”。",
     "features": {
       "title": "使用 Wysebee 可以做什么",
       "test": {
@@ -344,7 +344,63 @@
     "openCloud": "打开 Wysebee Cloud",
     "openPanel": "打开侧边栏",
     "panelFallback": "无法从此处打开侧边栏。请点击浏览器工具栏中的蜜蜂图标。",
-    "server": "Wysebee Cloud：{{server}}"
+    "server": "Wysebee Cloud：{{server}}",
+    "setup": {
+      "steps": {
+        "signIn": "登录",
+        "connect": "连接你的 AI 应用",
+        "try": "试一试",
+        "done": "完成"
+      },
+      "stepOf": "第 {{n}} 步，共 {{total}} 步：{{title}}",
+      "back": "返回",
+      "copy": "复制",
+      "copied": "已复制",
+      "connect": {
+        "intro": "把 Wysebee 作为 MCP 服务器添加到你的 AI 应用，只需一次。之前已经连接过？可以跳过这一步。",
+        "url": "Wysebee 的 MCP 服务器网址",
+        "docs": "wysebee.com 上的分步指南",
+        "next": "下一步：试一试",
+        "skip": "跳过，我的 AI 应用已连接"
+      },
+      "apps": {
+        "vscode": {
+          "name": "VS Code + GitHub Copilot",
+          "add": "添加到 VS Code",
+          "step1": "点击“添加到 VS Code”，让浏览器打开 VS Code，然后在显示的页面上选择 Install。",
+          "step2": "VS Code 会在浏览器中打开 Wysebee 登录页：用与这里相同的账号登录。",
+          "step3": "打开 Copilot Chat，切换到 Agent 模式，并在工具菜单中确认 Wysebee 的工具已开启。"
+        },
+        "claude": {
+          "name": "Claude",
+          "step1": "在 Claude 中打开“设置 → 连接器”，选择“添加自定义连接器”。",
+          "step2": "将其命名为 Wysebee，并粘贴下面的网址。OAuth 客户端字段留空。",
+          "step3": "点击“连接”，用与这里相同的 Wysebee 账号登录。",
+          "step4": "在对话中，从工具菜单开启 Wysebee 连接器。"
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "step1": "在 ChatGPT 中打开“设置 → 应用与连接器”，选择“创建”。可能需要先在高级设置中开启开发者模式。",
+          "step2": "将其命名为 Wysebee，把下面的网址粘贴为 MCP 服务器网址，并选择 OAuth。",
+          "step3": "创建它，然后用与这里相同的 Wysebee 账号登录。",
+          "step4": "在对话中，从 + 菜单添加 Wysebee。"
+        }
+      },
+      "try": {
+        "intro": "在已连接的 AI 应用中新建对话，问它：",
+        "list": "列出我的 Wysebee 智能体。",
+        "listThen": "你应该能在其中看到这个浏览器“{{label}}”（@{{name}}）。",
+        "act": "让 @{{name}} 打开 https://example.com，并告诉我页面的标题。",
+        "actThen": "这个浏览器会先请你允许 example.com：允许后，答案会回到你的对话中。",
+        "worked": "成功了",
+        "skip": "跳过这一步"
+      },
+      "done": {
+        "text": "这个浏览器现在是你的 AI 应用可以使用的智能体了。你在标签页里会做的事，都可以交给它；在你未允许的网站上，它会先征求你的同意。",
+        "ideas": "灵感：你可以做什么",
+        "guide": "浏览器扩展指南"
+      }
+    }
   },
   "signin": {
     "title": "登录 Wysebee",

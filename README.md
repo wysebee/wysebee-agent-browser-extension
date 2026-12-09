@@ -94,10 +94,22 @@ refuses a version it has already seen. Only prod is packaged.
 A first install opens `ui/welcome.html` in a new tab (`chrome.runtime.onInstalled` with
 reason `install`; updates and reloads open nothing). It first asks the person to **sign up
 or sign in** (the same flow as the side panel's, below), then says how it works, what the
-extension and Wysebee Cloud are for, and links the documentation on www.wysebee.com. Once
-paired, it says so (and as whom), with a button to Wysebee Cloud: the server this browser
-pairs with (the Server tab's, else the build's), so self-hosted and local builds point at
-their own.
+extension and Wysebee Cloud are for, and links the documentation on www.wysebee.com.
+
+Once paired, it says so (and as whom), and the card walks the rest of the setup, a step at a
+time (signing in is step 1, done):
+
+2. **Connect your AI app**: a tab each for VS Code + GitHub Copilot (with an **Add to VS
+   Code** link that adds the MCP server in one click, as wysebee.com/docs/mcp does), Claude
+   and ChatGPT, each with its steps, the MCP server URL to copy (`<server>/assistant/mcp`),
+   and its section of the guide on wysebee.com. Skippable, for an app connected before.
+3. **Try it**: two prompts to copy — list the agents, then ask this browser's agent to open
+   example.com and read its heading (the extension asks to allow the site first). Skippable.
+4. **All set**: links to Wysebee Cloud, ideas on wysebee.com/use-cases, the extension guide,
+   and a button to open the side panel.
+
+The server is the one this browser pairs with (the Server tab's, else the build's), so
+self-hosted and local builds point at their own, MCP URL included.
 
 ## Signing in
 

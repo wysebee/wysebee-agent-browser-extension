@@ -11,18 +11,23 @@ import {
   backoff,
   browserName,
   checkName,
+  defaultAgentName,
   exchange,
   formatCode,
   makeSecret,
+  nameTakenOf,
   normaliseCode,
   pollRequest,
   polls,
   publicState,
+  refusalOf,
   resultBody,
   resultRequest,
   secretHash,
   startRequest,
   started,
+  startedPaired,
+  systemName,
   unpairRequest,
   recordingRequest,
 } from "./link.js";
@@ -87,6 +92,63 @@ test("the start request carries the name, the hash and the agent type, and no au
   // Edge pairs as Chrome's type until a wysebee-browser-edge one is registered.
   const edge = startRequest(S, { name: "Helper", secretHash: "ab".repeat(32), browser: "Edge", version: "0.1.0" });
   assert.equal(JSON.parse(edge.init.body).kind, "wysebee-browser-chrome");
+});
+
+test("with an offer, the start request carries it: the signed-in person's pairing", () => {
+  const r = startRequest(S, { name: "Helper", secretHash: "ab".repeat(32), browser: "Chrome", version: "0.1.0", offer: "off3r" });
+  assert.equal(JSON.parse(r.init.body).offer, "off3r");
+  assert.equal(r.init.headers.Authorization, undefined);
+});
+
+test("the agent's name offered first is the browser on its system", () => {
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+  const win = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0";
+  const linux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+  const cros = "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
+  assert.equal(systemName(mac), "macOS");
+  assert.equal(systemName(win), "Windows");
+  assert.equal(systemName(linux), "Linux");
+  assert.equal(systemName(cros), "ChromeOS");
+  assert.equal(systemName(undefined), "");
+  assert.equal(defaultAgentName(mac), "Chrome on macOS");
+  assert.equal(defaultAgentName(win), "Edge on Windows");
+  assert.equal(defaultAgentName("Mozilla/5.0 Chrome/131.0"), "Chrome");
+});
+
+test("a start with an offer is paired at once, as the agent the cloud names", () => {
+  assert.deepEqual(startedPaired("sekret", { id: "l1", code: null, expires_in: 0, agent: { name: "chrome-on-macos", label: "Chrome on macOS" } }), {
+    phase: "paired",
+    id: "l1",
+    secret: "sekret",
+    agent: { name: "chrome-on-macos", label: "Chrome on macOS" },
+  });
+  // A code instead (the cloud wants the person to confirm in Wysebee), or no id: not paired.
+  assert.equal(startedPaired("sekret", { id: "l1", code: "ABCD2345", expires_in: 600 }), null);
+  assert.equal(startedPaired("sekret", { id: "l1", agent: "chrome" }), null);
+  assert.equal(startedPaired("sekret", { agent: { name: "a" } }), null);
+  assert.equal(startedPaired("sekret", null), null);
+});
+
+test("a refusal is said by its code: a name's, a lost offer, or other", () => {
+  for (const code of ["name_taken", "reserved", "too_many", "invalid_name", "offer_unknown"]) assert.equal(refusalOf({ code }), code);
+  assert.equal(refusalOf({ code: "busy" }), "other");
+  assert.equal(refusalOf(null), "other");
+});
+
+test("a name taken says which agent has it, and whether this browser may be given to it", () => {
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research", label: "Research" }, reconnect: true, replace: false }), {
+    agent: { name: "research", label: "Research" },
+    reconnect: true,
+    replace: false,
+  });
+  // Held by another browser: it may replace it (a cloud from before 2026-12-09 never says so).
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" }, reconnect: false, replace: true }).replace, true);
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" } }), { agent: { name: "research", label: "research" }, reconnect: false, replace: false });
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" }, reconnect: "yes" }).reconnect, false);
+  assert.equal(nameTakenOf({ code: "name_taken" }), null);
+  assert.equal(nameTakenOf({ code: "name_taken", agent: "research" }), null);
+  assert.equal(nameTakenOf({ code: "reserved", agent: { name: "x" } }), null);
+  assert.equal(nameTakenOf(null), null);
 });
 
 test("the poll request is authed and carries the status, paused only when switched off", () => {

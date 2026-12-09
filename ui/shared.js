@@ -139,6 +139,55 @@ function nodesOf(list) {
 }
 
 /**
+ * What a sign-in that did not pair says (the worker's `sign_in` answer: background.js), in
+ * the side panel and on the welcome page alike. `server`: the cloud, for "could not be reached".
+ */
+export function signInErrorText(res, server) {
+  if (!res) return t("common.workerDown");
+  if (res.error === "invalid_name") return t("pair.nameInvalid");
+  if (res.error === "cancelled") return t("signin.cancelled");
+  if (res.error === "sign_in_failed") return t("signin.failed");
+  if (res.error === "no_sign_in") return t("signin.noSignIn");
+  if (res.error === "unreachable") return t("pair.failed", { server: res.server || server });
+  if (["name_taken", "reserved", "too_many"].includes(res.error)) return t(`pair.refused.${res.error}`);
+  return t("pair.refused.other");
+}
+
+/**
+ * After a name taken (`taken`: the worker's `{agent, reconnect, replace}`): when this browser
+ * may be given to that agent (made for this kind of device), ask whether to use it — it keeps
+ * its chats, settings and tools — or choose another name. When another browser holds it
+ * (`replace`), say so: continuing unpairs that browser. When it may not, say why. `busy`: a
+ * reconnect under way.
+ */
+export function reconnectPrompt(taken, { onUse, onOther, busy = false }) {
+  const label = taken.agent.label || taken.agent.name;
+  if (!taken.reconnect && !taken.replace) {
+    return el("p", { class: "error small", role: "alert", text: t("signin.reconnect.inUse", { label }) });
+  }
+  // Held by another browser: said plainly, since continuing unpairs that browser.
+  const replace = !taken.reconnect;
+  return el(
+    "div",
+    { class: replace ? "notice warn stack" : "notice stack", role: "alert" },
+    el("p", { class: "strong", text: t(replace ? "signin.reconnect.replaceAsk" : "signin.reconnect.ask", { label, name: taken.agent.name }) }),
+    el("p", { class: "small", text: t("signin.reconnect.keeps") }),
+    el(
+      "div",
+      { class: "row" },
+      el("button", {
+        type: "button",
+        class: replace ? "btn danger solid" : "btn primary",
+        disabled: busy,
+        text: t(busy ? "signin.reconnect.using" : replace ? "signin.reconnect.replaceUse" : "signin.reconnect.use", { label }),
+        onclick: onUse,
+      }),
+      el("button", { type: "button", class: "btn", disabled: busy, text: t("signin.reconnect.other"), onclick: onOther }),
+    ),
+  );
+}
+
+/**
  * What a person typed as a site, as a URL the worker can take the origin of:
  * "localhost:3000" is http, "example.com" https; null for anything but http(s).
  */

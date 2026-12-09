@@ -265,20 +265,18 @@
     "server": "位於 {{server}}"
   },
   "unpair": {
-    "button": "取消配對",
-    "confirm": "要取消此瀏覽器的配對嗎？代理「{{label}}」會保留在 Wysebee 中，但沒有瀏覽器。",
-    "yes": "取消配對",
+    "button": "登出",
+    "confirm": "要登出嗎？此瀏覽器將解除配對，代理程式「{{label}}」會保留在 Wysebee 中，但不再連結瀏覽器。",
+    "yes": "登出",
     "cancel": "取消",
-    "hint": "Wysebee 將不再使用此瀏覽器。若要再次使用，請將其配對為新的代理。"
+    "hint": "Wysebee 將立即停止使用此瀏覽器。再次登入即可作為新的代理程式配對。"
   },
   "waiting": "等待你的回應",
   "welcome": {
     "pageTitle": "歡迎使用 Wysebee Agent",
     "title": "歡迎使用 Wysebee Agent",
-    "lead": "讓你的瀏覽器成為一個獨立的代理程式。將它與 Wysebee Cloud 配對，然後讓 Claude、ChatGPT 或任何支援 MCP 的 AI 應用程式在你的分頁中工作，僅限你允許的地方與時間。",
-    "cta": "登入或註冊 Wysebee Cloud",
-    "ctaHint": "免費開始。配對此瀏覽器需要 Wysebee 帳號。Wysebee Cloud：{{server}}",
-    "paired": "此瀏覽器已配對為「{{label}}」。一切就緒：在 Wysebee 或你的 AI 應用程式中與它對話吧。",
+    "lead": "讓你的瀏覽器成為一個獨立的代理程式。登入 Wysebee，此瀏覽器就會自動配對；接著讓 Claude、ChatGPT 或任何支援 MCP 的 AI 應用程式在你的分頁中工作，僅限你允許的地方與時間。",
+    "paired": "一切就緒：此瀏覽器已配對為「{{label}}」。",
     "features": {
       "title": "使用 Wysebee 可以做什麼",
       "test": {
@@ -303,24 +301,23 @@
       }
     },
     "steps": {
-      "title": "將此瀏覽器與 Wysebee Cloud 配對",
+      "title": "運作方式",
       "signIn": {
-        "title": "登入 Wysebee Cloud",
-        "text": "開啟 Wysebee Cloud 並登入，或建立免費帳號。"
+        "title": "註冊或登入",
+        "text": "使用上方的按鈕。Wysebee 帳號可免費開始使用。"
       },
-      "panel": {
-        "title": "開啟 Wysebee Agent 側邊面板",
-        "text": "點擊瀏覽器工具列中的蜜蜂圖示。若要常駐，可從拼圖形狀的擴充功能選單中釘選 Wysebee Agent。",
-        "open": "開啟側邊面板",
-        "fallback": "無法從此處開啟側邊面板。請點擊工具列中的蜜蜂圖示。"
+      "paired": {
+        "title": "此瀏覽器自動配對",
+        "text": "它會以你選擇的名稱成為 Wysebee 中獨立的代理程式，側邊面板會顯示「已連線」。無需輸入配對碼。"
       },
-      "pair": {
-        "title": "為代理程式命名並按下配對",
-        "text": "取一個你認得出的名稱，例如「研究用瀏覽器」。面板會顯示形如 XXXX-XXXX 的配對碼，十分鐘內有效。"
+      "connect": {
+        "title": "連接你的 AI 應用程式",
+        "text": "將 Wysebee 加入 Claude、ChatGPT 或任何支援 MCP 的應用程式，然後請它使用此瀏覽器的代理程式。",
+        "link": "如何連接"
       },
-      "code": {
-        "title": "在 Wysebee 中輸入配對碼",
-        "text": "在 Wysebee Cloud 中開啟「裝置 → 配對瀏覽器」，輸入配對碼。面板隨後會顯示你的代理程式「已連線」。"
+      "control": {
+        "title": "選擇它可以操作的地方",
+        "text": "點擊工具列中的蜜蜂圖示開啟側邊面板：信任網站、封鎖某類請求或登出。其他操作都會先詢問你。"
       }
     },
     "docs": {
@@ -341,6 +338,38 @@
         "title": "所有說明文件",
         "text": "自行架設，以及 Mac、Windows 和 Android 代理程式等。"
       }
+    },
+    "getStarted": "開始使用：免費註冊或登入",
+    "signUp": "免費註冊",
+    "openCloud": "開啟 Wysebee Cloud",
+    "openPanel": "開啟側邊面板",
+    "panelFallback": "無法從此處開啟側邊面板。請點擊瀏覽器工具列中的蜜蜂圖示。",
+    "server": "Wysebee Cloud：{{server}}"
+  },
+  "signin": {
+    "title": "登入 Wysebee",
+    "intro": "登入或免費建立帳號後，此瀏覽器會以獨立代理程式的身分與你的 Wysebee 帳號配對。只有該代理程式可以使用此瀏覽器。",
+    "nameLabel": "為此瀏覽器的代理程式命名",
+    "signIn": "登入",
+    "signUp": "註冊",
+    "waiting": "正在等待登入…",
+    "hint": "將開啟登入視窗。登入後，此瀏覽器會自動配對，無需輸入配對碼。",
+    "windowHint": "請在開啟的視窗中完成登入。",
+    "cancelled": "登入已取消或未完成。請再試一次。",
+    "failed": "登入 Wysebee 失敗。請再試一次，或改用配對碼配對。",
+    "noSignIn": "此 Wysebee Cloud 不支援從擴充功能登入。請改用配對碼：在 Wysebee 的「裝置 → 配對瀏覽器」中輸入。",
+    "useCode": "改用配對碼配對",
+    "useSignIn": "改為登入",
+    "signedInAs": "已登入為 {{account}}",
+    "reconnect": {
+      "ask": "你已有一個名為「{{label}}」（@{{name}}）的此類瀏覽器代理程式，目前沒有配對瀏覽器。要讓此瀏覽器使用它嗎？",
+      "keeps": "它會保留原有的對話、設定和工具。或者選擇其他名稱來建立新的代理程式。",
+      "use": "使用「{{label}}」",
+      "using": "正在連線…",
+      "other": "選擇其他名稱",
+      "inUse": "你已有名為「{{label}}」的代理程式，但它不是此類瀏覽器的代理程式，無法在這裡使用。請選擇其他名稱。",
+      "replaceAsk": "你已有名為「{{label}}」（@{{name}}）的代理程式，它目前已與另一個瀏覽器配對。繼續將解除那個瀏覽器的配對，並在此瀏覽器使用該代理程式。要繼續嗎？",
+      "replaceUse": "解除另一個瀏覽器並使用「{{label}}」"
     }
   }
 }

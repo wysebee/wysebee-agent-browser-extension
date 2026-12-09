@@ -265,20 +265,18 @@
     "server": "位于 {{server}}"
   },
   "unpair": {
-    "button": "取消配对",
-    "confirm": "要取消此浏览器的配对吗？智能体“{{label}}”会保留在 Wysebee 中，但没有浏览器。",
-    "yes": "取消配对",
+    "button": "退出登录",
+    "confirm": "要退出登录吗？此浏览器将解除配对，智能体“{{label}}”会保留在 Wysebee 中，但不再关联浏览器。",
+    "yes": "退出登录",
     "cancel": "取消",
-    "hint": "Wysebee 将不再使用此浏览器。要再次使用，请将其配对为新的智能体。"
+    "hint": "Wysebee 将立即停止使用此浏览器。再次登录即可作为新的智能体配对。"
   },
   "waiting": "等待你的回应",
   "welcome": {
     "pageTitle": "欢迎使用 Wysebee Agent",
     "title": "欢迎使用 Wysebee Agent",
-    "lead": "让你的浏览器成为一个独立的智能体。将它与 Wysebee Cloud 配对，然后让 Claude、ChatGPT 或任何支持 MCP 的 AI 应用在你的标签页中工作，仅在你允许的地方和时间。",
-    "cta": "登录或注册 Wysebee Cloud",
-    "ctaHint": "免费开始。配对此浏览器需要 Wysebee 账号。Wysebee Cloud：{{server}}",
-    "paired": "此浏览器已配对为“{{label}}”。一切就绪：在 Wysebee 或你的 AI 应用中与它对话吧。",
+    "lead": "让你的浏览器成为一个独立的智能体。登录 Wysebee，此浏览器就会自动配对；然后让 Claude、ChatGPT 或任何支持 MCP 的 AI 应用在你的标签页中工作，仅在你允许的地方和时间。",
+    "paired": "一切就绪：此浏览器已配对为“{{label}}”。",
     "features": {
       "title": "使用 Wysebee 可以做什么",
       "test": {
@@ -303,24 +301,23 @@
       }
     },
     "steps": {
-      "title": "将此浏览器与 Wysebee Cloud 配对",
+      "title": "使用方式",
       "signIn": {
-        "title": "登录 Wysebee Cloud",
-        "text": "打开 Wysebee Cloud 并登录，或创建一个免费账号。"
+        "title": "注册或登录",
+        "text": "使用上方的按钮。Wysebee 账号可免费开始使用。"
       },
-      "panel": {
-        "title": "打开 Wysebee Agent 侧边栏",
-        "text": "点击浏览器工具栏中的蜜蜂图标。如需常驻，可在拼图形状的扩展程序菜单中固定 Wysebee Agent。",
-        "open": "打开侧边栏",
-        "fallback": "无法从此处打开侧边栏。请点击工具栏中的蜜蜂图标。"
+      "paired": {
+        "title": "此浏览器自动配对",
+        "text": "它会以你选择的名称成为 Wysebee 中一个独立的智能体，侧边栏会显示“已连接”。无需输入配对码。"
       },
-      "pair": {
-        "title": "为智能体命名并点击配对",
-        "text": "取一个你能认出的名字，例如“调研浏览器”。侧边栏会显示形如 XXXX-XXXX 的配对码，十分钟内有效。"
+      "connect": {
+        "title": "连接你的 AI 应用",
+        "text": "将 Wysebee 添加到 Claude、ChatGPT 或任何支持 MCP 的应用，然后让它使用此浏览器的智能体。",
+        "link": "如何连接"
       },
-      "code": {
-        "title": "在 Wysebee 中输入配对码",
-        "text": "在 Wysebee Cloud 中打开“设备 → 配对浏览器”，输入配对码。侧边栏随后会显示你的智能体“已连接”。"
+      "control": {
+        "title": "选择它可以操作的地方",
+        "text": "点击工具栏中的蜜蜂图标打开侧边栏：信任网站、屏蔽某类请求或退出登录。其他操作都会先询问你。"
       }
     },
     "docs": {
@@ -341,6 +338,38 @@
         "title": "全部文档",
         "text": "自托管、Mac、Windows 和 Android 智能体等。"
       }
+    },
+    "getStarted": "开始使用：免费注册或登录",
+    "signUp": "免费注册",
+    "openCloud": "打开 Wysebee Cloud",
+    "openPanel": "打开侧边栏",
+    "panelFallback": "无法从此处打开侧边栏。请点击浏览器工具栏中的蜜蜂图标。",
+    "server": "Wysebee Cloud：{{server}}"
+  },
+  "signin": {
+    "title": "登录 Wysebee",
+    "intro": "登录或免费创建账号后，此浏览器会作为一个独立的智能体与你的 Wysebee 账号配对。只有该智能体可以使用此浏览器。",
+    "nameLabel": "为此浏览器的智能体命名",
+    "signIn": "登录",
+    "signUp": "注册",
+    "waiting": "正在等待登录…",
+    "hint": "将打开一个登录窗口。登录后，此浏览器会自动配对，无需输入配对码。",
+    "windowHint": "请在打开的窗口中完成登录。",
+    "cancelled": "登录已取消或未完成。请重试。",
+    "failed": "登录 Wysebee 失败。请重试，或改用配对码配对。",
+    "noSignIn": "此 Wysebee Cloud 不支持从扩展登录。请改用配对码：在 Wysebee 的“设备 → 配对浏览器”中输入。",
+    "useCode": "改用配对码配对",
+    "useSignIn": "改为登录",
+    "signedInAs": "已登录为 {{account}}",
+    "reconnect": {
+      "ask": "你已有一个名为“{{label}}”（@{{name}}）的此类浏览器智能体，目前没有配对浏览器。要让此浏览器使用它吗？",
+      "keeps": "它会保留原有的对话、设置和工具。或者选择另一个名称来创建新的智能体。",
+      "use": "使用“{{label}}”",
+      "using": "正在连接…",
+      "other": "选择其他名称",
+      "inUse": "你已有名为“{{label}}”的智能体，但它不是此类浏览器的智能体，无法在这里使用。请选择其他名称。",
+      "replaceAsk": "你已有名为“{{label}}”（@{{name}}）的智能体，它目前已与另一个浏览器配对。继续将解除那个浏览器的配对，并在此浏览器使用该智能体。要继续吗？",
+      "replaceUse": "解除另一个浏览器并使用“{{label}}”"
     }
   }
 }

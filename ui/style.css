@@ -313,3 +313,9 @@ a.btn { display: inline-block; text-decoration: none; }
 }
 .welcome-page a:not(.btn) { color: var(--accent); }
 .welcome-page .card.list > li { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+/* A button that reads as a link: "Pair with a code instead". */
+.btn.link { background: none; border-color: transparent; color: var(--accent); padding: 4px 0; font-weight: 500; }
+.btn.link:hover { background: none; text-decoration: underline; }
+.welcome-signin { max-width: 520px; width: 100%; margin: 0 auto; gap: 10px; }
+.welcome-signin input[type="text"] { font-size: 15px; }
+.welcome-page p.center { text-align: center; }

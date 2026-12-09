@@ -72,6 +72,22 @@ export function browserName(userAgent) {
   return /\bEdg\//.test(String(userAgent ?? "")) ? "Edge" : "Chrome";
 }
 
+/** The computer's system, by the user agent: "macOS", "Windows", "ChromeOS", "Linux" or "". */
+export function systemName(userAgent) {
+  const ua = String(userAgent ?? "");
+  if (/\bCrOS\b/.test(ua)) return "ChromeOS";
+  if (/Mac OS X|Macintosh/.test(ua)) return "macOS";
+  if (/Windows/.test(ua)) return "Windows";
+  if (/Linux/.test(ua)) return "Linux";
+  return "";
+}
+
+/** The name offered for this browser's agent, before the person types one: "Chrome on macOS". */
+export function defaultAgentName(userAgent) {
+  const system = systemName(userAgent);
+  return system ? `${browserName(userAgent)} on ${system}` : browserName(userAgent);
+}
+
 // --- requests --------------------------------------------------------------------
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -84,14 +100,20 @@ function authed(secret, extra = {}) {
  * Chrome's, in Edge too until a `wysebee-browser-edge` type is registered and sent. */
 export const AGENT_TYPE = "wysebee-browser-chrome";
 
-/** POST /start: no auth; the cloud answers the link's id and its code. */
-export function startRequest(server, { name, secretHash: hash, browser, version }) {
+/**
+ * POST /start: no auth; the cloud answers the link's id and its code. With `offer` (the
+ * token /offers gave the signed-in person: auth.js), the link is claimed for that person at
+ * once and the answer names the agent instead of a code.
+ */
+export function startRequest(server, { name, secretHash: hash, browser, version, offer }) {
+  const body = { name, secret_hash: hash, browser, extension_version: version, kind: AGENT_TYPE };
+  if (offer) body.offer = offer;
   return {
     url: `${server}${ROUTES}/start`,
     init: {
       method: "POST",
       headers: { ...JSON_HEADERS },
-      body: JSON.stringify({ name, secret_hash: hash, browser, extension_version: version, kind: AGENT_TYPE }),
+      body: JSON.stringify(body),
     },
   };
 }
@@ -206,6 +228,34 @@ export function started(name, secret, answer, now) {
   if (!code || !id) return null;
   const seconds = Number(answer?.expires_in) > 0 ? Number(answer.expires_in) : 600;
   return { phase: "pending", id, secret, name, code, expiresAt: now + seconds * 1000 };
+}
+
+/**
+ * The state once /start with an offer answered: paired at once, as the agent it names; null
+ * when the answer is not that (a code came back instead: the cloud wants the person to
+ * confirm in Wysebee, so it is shown like any code: started()).
+ */
+export function startedPaired(secret, answer) {
+  const id = String(answer?.id ?? "");
+  if (!id || !answer?.agent || typeof answer.agent !== "object") return null;
+  return { phase: "paired", id, secret, agent: agentOf(answer.agent) };
+}
+
+/** Why /start or /offers refused, as the panel says it: one of REFUSALS, "offer_unknown" or "other". */
+export function refusalOf(body) {
+  const code = String(body?.code ?? "");
+  return REFUSALS.includes(code) || code === "offer_unknown" ? code : "other";
+}
+
+/**
+ * What a `name_taken` refusal says: the agent that has the name, and whether this browser may
+ * be given to it — the cloud's answer, for an agent made for this kind of device only:
+ * `reconnect` when no browser holds it now, `replace` when another browser does (giving it to
+ * this one unpairs that one, 2026-12-09). Null for anything else.
+ */
+export function nameTakenOf(body) {
+  if (body?.code !== "name_taken" || !body.agent || typeof body.agent !== "object") return null;
+  return { agent: agentOf(body.agent), reconnect: body.reconnect === true, replace: body.replace === true };
 }
 
 function agentOf(raw) {

@@ -154,6 +154,31 @@ export function signInErrorText(res, server) {
 }
 
 /**
+ * After a name taken (`taken`: the worker's `{agent, reconnect}`): when this browser may be
+ * given to that agent (made for this kind of device, held by no browser now), ask whether to
+ * use it — it keeps its chats, settings and tools — or choose another name; when it may not,
+ * say why. `busy`: a reconnect under way.
+ */
+export function reconnectPrompt(taken, { onUse, onOther, busy = false }) {
+  const label = taken.agent.label || taken.agent.name;
+  if (!taken.reconnect) {
+    return el("p", { class: "error small", role: "alert", text: t("signin.reconnect.inUse", { label }) });
+  }
+  return el(
+    "div",
+    { class: "notice stack", role: "alert" },
+    el("p", { class: "strong", text: t("signin.reconnect.ask", { label, name: taken.agent.name }) }),
+    el("p", { class: "small", text: t("signin.reconnect.keeps") }),
+    el(
+      "div",
+      { class: "row" },
+      el("button", { type: "button", class: "btn primary", disabled: busy, text: t(busy ? "signin.reconnect.using" : "signin.reconnect.use", { label }), onclick: onUse }),
+      el("button", { type: "button", class: "btn", disabled: busy, text: t("signin.reconnect.other"), onclick: onOther }),
+    ),
+  );
+}
+
+/**
  * What a person typed as a site, as a URL the worker can take the origin of:
  * "localhost:3000" is http, "example.com" https; null for anything but http(s).
  */

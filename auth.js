@@ -13,8 +13,10 @@
 // The extension signs in as the website does: the cloud's own Auth0 application (the web
 // config's client_id), authorization code + PKCE, asking for the cloud's API as
 // `audience`. The redirect is the extension's own (https://<extension id>.chromiumapp.org/),
-// which the Auth0 application must allow. Tokens are used once, to ask for the offer, and
-// never kept: the pairing's own secret is what the extension talks to the cloud with.
+// which the Auth0 application must allow. The access token is used for the offer and, when
+// the person chooses to reconnect an agent of the name they gave, for that claim: it is kept
+// in memory (session storage) only until the pairing is made or the offer runs out, and never
+// on disk. The pairing's own secret is what the extension talks to the cloud with.
 //
 // A self-hosted server with no sign-in ("none") offers without a token. A server whose
 // sign-in the extension cannot do (a self-hosted access token, or none configured) pairs
@@ -22,6 +24,7 @@
 
 export const WEB_CONFIG = "/api/v1/web/config";
 export const OFFERS = "/api/v1/browser-links/offers";
+export const CLAIM = "/api/v1/browser-links/claim";
 
 /** What the extension asks for: who the person is, and the cloud's API. Nothing offline. */
 export const SCOPE = "openid profile email";
@@ -167,6 +170,20 @@ export function offerRequest(server, accessToken) {
   const headers = { "Content-Type": "application/json", Accept: "application/json" };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   return { url: `${server}${OFFERS}`, init: { method: "POST", headers, body: "{}" } };
+}
+
+/**
+ * POST /claim as the signed-in person (or, on an open self-hosted server, its owner): give
+ * the link waiting with `code` to them. With `reconnect`, to the agent of that name, which
+ * the cloud allows only for an agent made for this kind of device that no browser holds now
+ * — what the person confirmed here after a `name_taken` (2026-12-09).
+ */
+export function claimRequest(server, accessToken, { code, name, reconnect = false }) {
+  const headers = { "Content-Type": "application/json", Accept: "application/json" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const body = { code, name };
+  if (reconnect) body.reconnect = true;
+  return { url: `${server}${CLAIM}`, init: { method: "POST", headers, body: JSON.stringify(body) } };
 }
 
 /** The offer's token and when it runs out (ms), from /offers' answer; null when none. */

@@ -360,6 +360,14 @@
     "noSignIn": "Ce Wysebee Cloud ne propose pas la connexion depuis l'extension. Associez plutôt avec un code : saisissez-le dans Wysebee sous Appareils → Associer un navigateur.",
     "useCode": "Associer plutôt avec un code",
     "useSignIn": "Se connecter plutôt",
-    "signedInAs": "Connecté en tant que {{account}}"
+    "signedInAs": "Connecté en tant que {{account}}",
+    "reconnect": {
+      "ask": "Vous avez déjà un agent nommé « {{label}} » (@{{name}}) pour ce type de navigateur, sans navigateur associé pour l'instant. L'utiliser pour ce navigateur ?",
+      "keeps": "Il conserve ses conversations, ses réglages et ses outils. Ou choisissez un autre nom pour créer un nouvel agent.",
+      "use": "Utiliser « {{label}} »",
+      "using": "Connexion…",
+      "other": "Choisir un autre nom",
+      "inUse": "Vous avez déjà un agent nommé « {{label}} », et il ne peut pas être utilisé pour ce navigateur : un autre navigateur y est associé, ou c'est un autre type d'agent. Choisissez un autre nom."
+    }
   }
 }

@@ -117,12 +117,21 @@ How (`auth.js`, `background.js`'s `signIn`):
    **Sign up** opens Auth0's sign-up form (`screen_hint=signup`).
 3. With the access token, `POST /api/v1/browser-links/offers` asks for a pairing offered to
    this browser, and `POST /start` with that `offer` is claimed for the person at once.
-4. The tokens are used for the offer alone and never kept; the pairing's own secret is what
-   the extension talks to the cloud with afterwards, as before. Only who signed in (email
-   and name, from the ID token) is kept, to show while paired.
+4. The access token is kept in memory only (`chrome.storage.session`, never on disk), and
+   only until the pairing is made or the offer runs out (ten minutes); the pairing's own
+   secret is what the extension talks to the cloud with afterwards, as before. Only who
+   signed in (email and name, from the ID token) is kept, to show while paired.
 
 A name refused (taken, reserved, too many agents) keeps the offer for its ten minutes, so
-another name is tried without signing in again. A self-hosted server with no sign-in
+another name is tried without signing in again.
+
+**A name that is an agent's already** (2026-12-09): when the cloud says this browser may be
+given to it (`name_taken` with `reconnect`: an agent made for this kind of browser, which no
+browser holds now), the panel and the welcome page ask whether to use it; it keeps its chats,
+settings and tools. On yes, the extension starts a code and claims it with `reconnect` as the
+signed-in person (`POST /claim` with their token), as Wysebee's website does after a code is
+typed. When the agent is held by another browser, or is another kind of agent, they say so
+and ask for another name. A self-hosted server with no sign-in
 (`auth.mode` `none`) pairs the same way with no sign-in window. A server whose sign-in the
 extension cannot do (a self-hosted access token, or no sign-in configured) says so and pairs
 with a code instead (below); **Pair with a code instead** is always offered too.

@@ -5,8 +5,10 @@ import {
   OFFERS,
   SCOPE,
   WEB_CONFIG,
+  CLAIM,
   accountOf,
   authorizeUrl,
+  claimRequest,
   discoveryRequest,
   endpointsOf,
   makePkce,
@@ -150,4 +152,16 @@ test("an offer is asked for with the person's token, or with none on an open ser
   assert.deepEqual(offerOf({ token: "t1" }, 0), { token: "t1", expiresAt: 600_000 });
   assert.equal(offerOf({ token: "" }, 0), null);
   assert.equal(offerOf(null, 0), null);
+});
+
+test("a claim is made as the signed-in person, with reconnect only when asked", () => {
+  const r = claimRequest(S, "tok", { code: "ABCD2345", name: "Research", reconnect: true });
+  assert.equal(r.url, `${S}${CLAIM}`);
+  assert.equal(CLAIM, "/api/v1/browser-links/claim");
+  assert.equal(r.init.method, "POST");
+  assert.equal(r.init.headers.Authorization, "Bearer tok");
+  assert.deepEqual(JSON.parse(r.init.body), { code: "ABCD2345", name: "Research", reconnect: true });
+  const open = claimRequest(S, "", { code: "ABCD2345", name: "Research" });
+  assert.equal(open.init.headers.Authorization, undefined);
+  assert.deepEqual(JSON.parse(open.init.body), { code: "ABCD2345", name: "Research" });
 });

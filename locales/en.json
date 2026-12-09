@@ -360,6 +360,14 @@
     "noSignIn": "This Wysebee Cloud does not offer sign-in from the extension. Pair with a code instead: type it in Wysebee under Devices → Pair a browser.",
     "useCode": "Pair with a code instead",
     "useSignIn": "Sign in instead",
-    "signedInAs": "Signed in as {{account}}"
+    "signedInAs": "Signed in as {{account}}",
+    "reconnect": {
+      "ask": "You already have an agent named “{{label}}” (@{{name}}) for this kind of browser, with no browser paired now. Use it for this browser?",
+      "keeps": "It keeps its chats, settings and tools. Or choose another name to make a new agent.",
+      "use": "Use “{{label}}”",
+      "using": "Connecting…",
+      "other": "Choose another name",
+      "inUse": "You already have an agent named “{{label}}”, and it cannot be used for this browser: another browser is paired with it, or it is a different kind of agent. Choose another name."
+    }
   }
 }

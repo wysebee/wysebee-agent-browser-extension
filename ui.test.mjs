@@ -351,6 +351,32 @@ test("a sign-in that did not pair is said in words", async () => {
   assert.equal(signInErrorText({ error: "busy" }), en.pair.refused.other);
 });
 
+test("a name taken asks to use that agent when it may, and says why when it may not", async () => {
+  const { reconnectPrompt } = await import("./ui/shared.js");
+  await useLanguage("en");
+  const used = [];
+  const agent = { name: "research", label: "Research" };
+  const ask = reconnectPrompt({ agent, reconnect: true }, { onUse: () => used.push("use"), onOther: () => used.push("other") });
+  assert.ok(ask.allText.includes(en.signin.reconnect.ask.replace("{{label}}", "Research").replace("{{name}}", "research")));
+  assert.ok(ask.allText.includes(en.signin.reconnect.keeps));
+  const [use, other] = ask.kids[2].kids;
+  assert.equal(use.allText, en.signin.reconnect.use.replace("{{label}}", "Research"));
+  assert.equal(other.allText, en.signin.reconnect.other);
+  assert.equal(use.disabled, undefined);
+  use.listeners.click();
+  other.listeners.click();
+  assert.deepEqual(used, ["use", "other"]);
+  // Under way: both wait.
+  const busy = reconnectPrompt({ agent: { name: "research", label: "" }, reconnect: true }, { onUse() {}, onOther() {}, busy: true });
+  assert.equal(busy.kids[2].kids[0].allText, en.signin.reconnect.using);
+  assert.equal(busy.kids[2].kids[0].disabled, true);
+  assert.ok(busy.allText.includes("“research”"), "an agent with no label goes by its name");
+  // Another browser holds it, or it is another kind of agent: said, nothing offered.
+  const no = reconnectPrompt({ agent, reconnect: false }, { onUse() {}, onOther() {} });
+  assert.equal(no.tag, "p");
+  assert.equal(no.allText, en.signin.reconnect.inUse.replace("{{label}}", "Research"));
+});
+
 test("the welcome page asks to sign up or sign in first, pairs, and says what comes next", async () => {
   const page = { welcome: new FakeElement("main") };
   document.getElementById = (id) => page[id];
@@ -364,7 +390,7 @@ test("the welcome page asks to sign up or sign in first, pairs, and says what co
   let signInAnswer = async () => ({ ok: true });
   worker = async (message) => {
     sent.push(message);
-    if (message.type === "sign_in") return signInAnswer(message);
+    if (message.type === "sign_in" || message.type === "reconnect_agent") return signInAnswer(message);
     return message.type === "get_state" ? state : { ok: true };
   };
   let opened = [];
@@ -494,6 +520,33 @@ test("the welcome page asks to sign up or sign in first, pairs, and says what co
   await settle();
   await settle();
   assert.ok(!text().includes(fr.common.workerDown));
+
+  // The name is an agent's already, which this browser may be given: asked, and used.
+  signInAnswer = async () => ({ ok: false, error: "name_taken", agent: { name: "research", label: "Research" }, reconnect: true });
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  const useIt = () => byText(fr.signin.reconnect.use.replace("{{label}}", "Research"));
+  assert.ok(useIt(), "asked whether to use it");
+  // Another name instead: the question goes.
+  byText(fr.signin.reconnect.other).listeners.click();
+  assert.equal(useIt(), undefined);
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  sent.length = 0;
+  let reconnected;
+  signInAnswer = () => new Promise((resolve) => (reconnected = resolve));
+  useIt().listeners.click();
+  await settle();
+  assert.deepEqual(sent[0], { type: "reconnect_agent", name: "Research" });
+  assert.ok(byText(fr.signin.reconnect.using).disabled);
+  // Meanwhile another browser took it: said, nothing offered.
+  reconnected({ ok: false, error: "name_taken", agent: { name: "research", label: "Research" }, reconnect: false });
+  await settle();
+  await settle();
+  assert.ok(text().includes(fr.signin.reconnect.inUse.replace("{{label}}", "Research")));
+  assert.equal(useIt(), undefined);
 
   // A cloud with no sign-in from the extension: said, with a way to the side panel.
   signInAnswer = async () => ({ ok: false, error: "no_sign_in", server: "https://wysebee.example.com" });

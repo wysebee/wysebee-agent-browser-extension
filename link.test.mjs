@@ -15,6 +15,7 @@ import {
   exchange,
   formatCode,
   makeSecret,
+  nameTakenOf,
   normaliseCode,
   pollRequest,
   polls,
@@ -132,6 +133,19 @@ test("a refusal is said by its code: a name's, a lost offer, or other", () => {
   for (const code of ["name_taken", "reserved", "too_many", "invalid_name", "offer_unknown"]) assert.equal(refusalOf({ code }), code);
   assert.equal(refusalOf({ code: "busy" }), "other");
   assert.equal(refusalOf(null), "other");
+});
+
+test("a name taken says which agent has it, and whether this browser may be given to it", () => {
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research", label: "Research" }, reconnect: true }), {
+    agent: { name: "research", label: "Research" },
+    reconnect: true,
+  });
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" } }), { agent: { name: "research", label: "research" }, reconnect: false });
+  assert.deepEqual(nameTakenOf({ code: "name_taken", agent: { name: "research" }, reconnect: "yes" }).reconnect, false);
+  assert.equal(nameTakenOf({ code: "name_taken" }), null);
+  assert.equal(nameTakenOf({ code: "name_taken", agent: "research" }), null);
+  assert.equal(nameTakenOf({ code: "reserved", agent: { name: "x" } }), null);
+  assert.equal(nameTakenOf(null), null);
 });
 
 test("the poll request is authed and carries the status, paused only when switched off", () => {

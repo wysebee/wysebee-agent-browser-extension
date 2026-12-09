@@ -8,7 +8,7 @@
 
 import { SITE_MODES, isWysebeeOrigin } from "../policy.js";
 import { checkServer } from "../cloud.js";
-import { LANGUAGE_NAMES, THEMES, approvalList, copyButton, el, fill, send, signInErrorText, t, toSiteUrl, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
+import { LANGUAGE_NAMES, THEMES, approvalList, copyButton, el, fill, send, reconnectPrompt, signInErrorText, t, toSiteUrl, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
 
 /** Kinds of request, grouped as the settings show them (policy.js's BLOCKABLE). */
 const REQUEST_KINDS = [
@@ -60,8 +60,10 @@ const ui = {
   nameDraft: "",
   // Not paired: sign in (the default), or pair with a code typed in Wysebee.
   codeMode: false,
-  // Which of Sign in / Sign up is waiting for the sign-in window.
+  // Which of Sign in / Sign up is waiting for the sign-in window ("reconnect": a reconnect).
   signingIn: "",
+  // A name taken by an agent: `{agent, reconnect}`, for the person to use it or pick another.
+  taken: null,
   siteError: "",
   siteMode: "auto",
   confirmUnpair: false,
@@ -107,7 +109,7 @@ function render() {
   // "Wysebee Agent" or "Wysebee Agent Local" (scripts/build.mjs).
   $("name").textContent = chrome.runtime.getManifest().name;
 
-  draw("link", [{ ...link, expiresIn: 0 }, state.connected, state.enabled, state.server, state.account, ui.busy, ui.pairError, ui.confirmUnpair, ui.codeMode, ui.signingIn], renderLink);
+  draw("link", [{ ...link, expiresIn: 0 }, state.connected, state.enabled, state.server, state.account, ui.busy, ui.pairError, ui.confirmUnpair, ui.codeMode, ui.signingIn, ui.taken], renderLink);
   tick();
 
   const paired = link.phase === "paired";
@@ -373,6 +375,17 @@ function renderSignIn(box, link) {
       el("label", { for: "agent-name", class: "label", text: t("signin.nameLabel") }),
       input,
       ui.pairError ? el("p", { class: "error small", role: "alert", text: ui.pairError }) : null,
+      ui.taken
+        ? reconnectPrompt(ui.taken, {
+            busy: ui.signingIn === "reconnect",
+            onUse: () => void signIn("reconnect", input.value),
+            onOther: () => {
+              ui.taken = null;
+              render();
+              document.getElementById("agent-name")?.focus();
+            },
+          })
+        : null,
       el("div", { class: "row" }, button("sign_in", true), button("sign_up", false)),
       el("p", { class: "muted small", text: t(ui.busy ? "signin.windowHint" : "signin.hint") }),
     ),
@@ -405,12 +418,17 @@ async function signIn(intent, typed) {
   ui.busy = true;
   ui.signingIn = intent;
   ui.pairError = "";
+  // A reconnect keeps its question showing, as "Connecting…", until it is answered.
+  if (intent !== "reconnect") ui.taken = null;
   render();
-  const res = await send({ type: "sign_in", intent, name });
+  const res = await send(intent === "reconnect" ? { type: "reconnect_agent", name } : { type: "sign_in", intent, name });
   ui.busy = false;
   ui.signingIn = "";
+  ui.taken = null;
   if (res?.ok) {
     ui.nameDraft = "";
+  } else if (res?.error === "name_taken" && res.agent) {
+    ui.taken = { agent: res.agent, reconnect: !!res.reconnect };
   } else if (res?.error === "no_sign_in") {
     // This cloud's sign-in is not one the extension can do: pair with a code instead.
     ui.codeMode = true;

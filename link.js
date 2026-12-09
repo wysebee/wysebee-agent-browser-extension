@@ -247,6 +247,16 @@ export function refusalOf(body) {
   return REFUSALS.includes(code) || code === "offer_unknown" ? code : "other";
 }
 
+/**
+ * What a `name_taken` refusal says: the agent that has the name, and whether this browser may
+ * be given to it (`reconnect`: the cloud's answer — an agent made for this kind of device,
+ * which no browser holds now). Null for anything else.
+ */
+export function nameTakenOf(body) {
+  if (body?.code !== "name_taken" || !body.agent || typeof body.agent !== "object") return null;
+  return { agent: agentOf(body.agent), reconnect: body.reconnect === true };
+}
+
 function agentOf(raw) {
   return { name: String(raw?.name ?? ""), label: String(raw?.label ?? raw?.name ?? "") };
 }

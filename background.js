@@ -75,6 +75,7 @@ import { SERVER_KEY, checkServer, serverFrom } from "./cloud.js";
 import {
   accountOf,
   authorizeUrl,
+  claimRequest,
   discoveryRequest,
   endpointsOf,
   makePkce,
@@ -96,6 +97,7 @@ import {
   defaultAgentName,
   exchange,
   makeSecret,
+  nameTakenOf,
   pollRequest,
   polls,
   publicState,
@@ -924,9 +926,11 @@ async function startPairing(typed) {
 //
 // Sign in (or sign up) with the cloud's own provider in a browser window, ask the cloud for
 // a pairing offered to this browser, and start pairing with it: paired at once, as a new
-// agent. The tokens are used for the offer alone and never kept. Who signed in is kept
-// (`account`) to show while paired. A name refused keeps the offer (in session storage, for
-// its ten minutes), so another name is tried without signing in again.
+// agent. Who signed in is kept (`account`) to show while paired. A name refused keeps the
+// offer, and the access token, in session storage (memory, never disk) for the offer's ten
+// minutes: another name is tried without signing in again, or — when the name is an agent
+// made for this kind of device that no browser holds, and the person says so — this browser
+// is given to that agent (reconnectAgent). Both go once the pairing is made.
 
 const ACCOUNT_KEY = "account";
 // Set by Sign out: the next sign-in asks who the person is again, so another account can
@@ -1019,7 +1023,25 @@ async function newOffer(server, intent) {
   }
   const offer = answer.status === 200 ? offerOf(answer.body, Date.now()) : null;
   if (!offer) return { ok: false, error: answer.status === 401 || answer.status === 403 ? "sign_in_failed" : "unreachable", server };
-  return { ok: true, offer: { server, ...offer, account } };
+  return { ok: true, offer: { server, ...offer, account, accessToken: token } };
+}
+
+/** The offer kept from this sign-in, if it is this server's and still good; else null. */
+async function keptOffer(server) {
+  const { [OFFER_KEY]: offer } = await chrome.storage.session.get(OFFER_KEY);
+  return offer && offer.server === server && offer.expiresAt > Date.now() + 5_000 ? offer : null;
+}
+
+/** Paired (or, should the cloud want a code confirmed, pending): kept, and the loop started. */
+async function pairedAs(link, account) {
+  await chrome.storage.session.remove(OFFER_KEY);
+  await chrome.storage.local.set({ [ACCOUNT_KEY]: account, enabled: true });
+  await chrome.storage.local.remove(SIGNED_OUT_KEY);
+  linkEpoch += 1;
+  await saveLink(link);
+  ensureLoop();
+  await refreshBadge();
+  return { ok: true, phase: link.phase };
 }
 
 /**
@@ -1035,8 +1057,8 @@ async function signIn(intent, typed) {
   const server = await cloudServer();
   // Twice at most: an offer kept from a refused name may have run out meanwhile.
   for (let attempt = 0; attempt < 2; attempt++) {
-    let { [OFFER_KEY]: offer } = await chrome.storage.session.get(OFFER_KEY);
-    const kept = !!offer && offer.server === server && offer.expiresAt > Date.now() + 5_000;
+    let offer = await keptOffer(server);
+    const kept = !!offer;
     if (!kept) {
       const got = await newOffer(server, intent);
       if (!got.ok) return got;
@@ -1060,21 +1082,71 @@ async function signIn(intent, typed) {
         if (kept) continue;
       }
       if (reason === "other" && answer.status === 422) return { ok: false, error: "invalid_name" };
+      // The name is an agent's already: said with that agent, and whether this browser may be
+      // given to it (the person's choice: reconnectAgent).
+      const taken = nameTakenOf(answer.body);
+      if (taken) return { ok: false, error: "name_taken", ...taken, server };
       return { ok: false, error: reason === "other" || reason === "offer_unknown" ? "unreachable" : reason, server };
     }
     // Paired at once; or, should the cloud want the person to confirm in Wysebee, a code.
     const link = startedPaired(secret, answer.body) ?? started(name, secret, answer.body, Date.now());
     if (!link) return { ok: false, error: "unreachable", server };
-    await chrome.storage.session.remove(OFFER_KEY);
-    await chrome.storage.local.set({ [ACCOUNT_KEY]: offer.account, enabled: true });
-    await chrome.storage.local.remove(SIGNED_OUT_KEY);
-    linkEpoch += 1;
-    await saveLink(link);
-    ensureLoop();
-    await refreshBadge();
-    return { ok: true, phase: link.phase };
+    return pairedAs(link, offer.account);
   }
   return { ok: false, error: "unreachable", server };
+}
+
+/**
+ * The person confirmed it: give this browser to their agent named `typed`, which keeps its
+ * chats, settings and tools. As Wysebee's own "reconnect" after a code is typed: a code is
+ * started here and claimed with `reconnect` as the signed-in person (their token, kept from
+ * the sign-in; signed in again if it has gone). The cloud says whether it may: only an agent
+ * made for this kind of device, which no browser holds now. Answers as signIn().
+ */
+async function reconnectAgent(typed) {
+  const name = checkName(typed);
+  if (!name) return { ok: false, error: "invalid_name" };
+  if (polls(await loadLink())) return { ok: false, error: "already" };
+  const server = await cloudServer();
+  let offer = await keptOffer(server);
+  if (!offer) {
+    const got = await newOffer(server, "sign_in");
+    if (!got.ok) return got;
+    offer = got.offer;
+    await chrome.storage.session.set({ [OFFER_KEY]: offer });
+  }
+  const secret = makeSecret();
+  let started_;
+  try {
+    const answer = await exchange(
+      cloudFetch,
+      startRequest(server, { name, secretHash: await secretHash(secret), browser: BROWSER, version: VERSION }),
+    );
+    if (answer.status === 422) return { ok: false, error: "invalid_name" };
+    started_ = answer.status === 200 ? started(name, secret, answer.body, Date.now()) : null;
+  } catch {
+    started_ = null;
+  }
+  if (!started_) return { ok: false, error: "unreachable", server };
+  // Nobody polls the code if the claim fails: the cloud lets it run out.
+  let claimed = null;
+  try {
+    claimed = await exchange(cloudFetch, claimRequest(server, offer.accessToken, { code: started_.code, name, reconnect: true }));
+  } catch {
+    return { ok: false, error: "unreachable", server };
+  }
+  if (claimed.status === 401 || claimed.status === 403) {
+    await chrome.storage.session.remove(OFFER_KEY);
+    return { ok: false, error: "sign_in_failed", server };
+  }
+  if (claimed.status !== 200) {
+    const taken = nameTakenOf(claimed.body);
+    if (taken) return { ok: false, error: "name_taken", ...taken, server };
+    const reason = refusalOf(claimed.body);
+    return { ok: false, error: reason === "other" || reason === "offer_unknown" ? "unreachable" : reason, server };
+  }
+  const link = startedPaired(secret, { id: started_.id, agent: claimed.body?.agent }) ?? started_;
+  return pairedAs(link, offer.account);
 }
 
 /** Forget the link here, telling the cloud when there is one to tell (best effort). */
@@ -1272,6 +1344,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } else if (msg.type === "sign_in") {
       // Sign in or sign up (the panel, the welcome page) and pair as the name given.
       reply(await signIn(msg.intent === "sign_up" ? "sign_up" : "sign_in", msg.name));
+    } else if (msg.type === "reconnect_agent") {
+      // After a name taken by an agent this browser may be given to: the person said yes.
+      reply(await reconnectAgent(msg.name));
     } else if (msg.type === "unpair" || msg.type === "sign_out") {
       // Sign out: forgotten here whatever the cloud says (`told` is whether it heard), and
       // the next sign-in asks who the person is again. The agent stays in Wysebee.

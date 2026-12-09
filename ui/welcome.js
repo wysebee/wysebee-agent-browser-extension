@@ -8,7 +8,7 @@
 // comes back into view, so it says "paired" once the person has paired in the side panel.
 
 import { SERVER } from "../server.js";
-import { el, fill, send, signInErrorText, t, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
+import { el, fill, reconnectPrompt, send, signInErrorText, t, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
 
 /** Wysebee's documentation, on its website (www.wysebee.com, never the cloud's server). */
 export const DOCS = [
@@ -29,8 +29,11 @@ const page = () => document.getElementById("welcome");
 /** This tab's window, for opening the side panel beside it: found once, before any click. */
 let windowId;
 
-/** What only this page knows: the name typed, a sign-in under way, and why one failed. */
-const ui = { name: "", signingIn: "", error: "", useCode: false };
+/**
+ * What only this page knows: the name typed, a sign-in under way ("reconnect": giving this
+ * browser to an agent of that name), why one failed, and a name taken (`{agent, reconnect}`).
+ */
+const ui = { name: "", signingIn: "", error: "", useCode: false, taken: null };
 
 /** The last state drawn, for drawing again after a sign-in without asking twice. */
 let last = null;
@@ -54,7 +57,10 @@ function link(url, props, ...children) {
   return el("a", { href: url, target: "_blank", rel: "noopener", ...props }, ...children);
 }
 
-/** Sign in or sign up in the window the worker opens; paired, the page says so. */
+/**
+ * Sign in or sign up in the window the worker opens; paired, the page says so. "reconnect":
+ * the person chose to give this browser to their agent of that name.
+ */
 async function signIn(intent) {
   const name = ui.name.trim();
   if (!name || [...name].length > 60) {
@@ -64,10 +70,15 @@ async function signIn(intent) {
   }
   ui.signingIn = intent;
   ui.error = "";
+  // A reconnect keeps its question showing, as "Connecting…", until it is answered.
+  if (intent !== "reconnect") ui.taken = null;
   draw(last);
-  const res = await send({ type: "sign_in", intent, name });
+  const res = await send(intent === "reconnect" ? { type: "reconnect_agent", name } : { type: "sign_in", intent, name });
   ui.signingIn = "";
-  if (!res?.ok && res?.error !== "already") {
+  ui.taken = null;
+  if (res?.error === "name_taken" && res.agent) {
+    ui.taken = { agent: res.agent, reconnect: !!res.reconnect };
+  } else if (!res?.ok && res?.error !== "already") {
     ui.error = signInErrorText(res, last?.server || SERVER);
     ui.useCode = res?.error === "no_sign_in";
   }
@@ -113,6 +124,16 @@ function signInCard(state, server, hint) {
       },
     }),
     ui.error ? el("p", { class: "error small", role: "alert", text: ui.error }) : null,
+    ui.taken
+      ? reconnectPrompt(ui.taken, {
+          busy: ui.signingIn === "reconnect",
+          onUse: () => void signIn("reconnect"),
+          onOther: () => {
+            ui.taken = null;
+            draw(last);
+          },
+        })
+      : null,
     el("div", { class: "row center" }, button("sign_up", true), button("sign_in", false)),
     el("p", { class: "muted small", text: t(busy ? "signin.windowHint" : "signin.hint") }),
     ui.useCode

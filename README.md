@@ -78,7 +78,7 @@ the code is typed in your server's web app.
   reach any origin. Agents never send the server's owner token; pairing is the code plus
   this browser's own secret, as with the hosted cloud.
 
-## Package it for the Chrome Web Store
+## Package it for the Chrome Web Store and Edge Add-ons
 
 ```bash
 node scripts/package.mjs        # or: npm run package
@@ -88,6 +88,10 @@ Builds prod and zips it as `wysebee-agent-<version>.zip` in the repository folde
 `manifest.json` at the root of the zip: the file to upload in the store's developer
 dashboard. The version is `manifest.json`'s; raise it before each upload, since the store
 refuses a version it has already seen. Only prod is packaged.
+
+The same zip is uploaded to Microsoft Edge Add-ons. Before publishing either, check that
+Auth0 allows that store's extension id (see **Auth0 setup** under Signing in): otherwise
+sign-in fails in the published build.
 
 ## The welcome page
 
@@ -156,14 +160,28 @@ extension cannot do (a self-hosted access token, or no sign-in configured) says 
 with a code instead (below); **Pair with a code instead** is always offered too.
 
 **Auth0 setup** (once per extension id). The extension signs in as the website's Auth0
-application, from its own redirect URL. In that application's settings add, for the Chrome
-Web Store id and for any unpacked build's id (`chrome://extensions` shows it):
+application, from its own redirect URL, and each store gives it a different id. In that
+application's settings add, for **each** id below and for any unpacked build's id
+(`chrome://extensions` or `edge://extensions` shows it):
 
-- Allowed Callback URLs: `https://<extension id>.chromiumapp.org/`
+| Build | Extension id |
+| --- | --- |
+| Chrome Web Store | `dnieaopbckmdgknjhehcnjganlipldfp` |
+| Microsoft Edge Add-ons | `efcdlfpcaedbpnfpcopaoldnalmimpbf` |
+
+- Allowed Callback URLs: `https://<extension id>.chromiumapp.org/` (Edge uses
+  `chromiumapp.org` too)
 - Allowed Web Origins and Allowed Origins (CORS): `chrome-extension://<extension id>`
 
-Without them the sign-in window shows Auth0's error and the panel says sign-in did not
-finish. The local mock provider (`WYSEBEE_AUTH_MOCK`) allows only localhost redirects, so
+Without them the sign-in window shows Auth0's error ("Callback URL mismatch") and the panel
+says sign-in did not finish. Check an id before publishing: opening the authorize URL with
+that id's callback answers 403 "Callback URL mismatch" when it is missing:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' "https://auth.wysebee.com/authorize?response_type=code&client_id=<client_id>&redirect_uri=https%3A%2F%2F<extension id>.chromiumapp.org%2F&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=x"
+```
+
+(`302` is allowed; `client_id` is the one `GET /api/v1/web/config` gives.) The local mock provider (`WYSEBEE_AUTH_MOCK`) allows only localhost redirects, so
 against it pair with a code.
 
 The `identity` permission is for the sign-in window; it adds no warning when the extension

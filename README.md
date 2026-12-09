@@ -92,22 +92,66 @@ refuses a version it has already seen. Only prod is packaged.
 ## The welcome page
 
 A first install opens `ui/welcome.html` in a new tab (`chrome.runtime.onInstalled` with
-reason `install`; updates and reloads open nothing). It says what the extension and Wysebee
-Cloud are for, walks through pairing, links the documentation on www.wysebee.com, and has a
-button to Wysebee Cloud to sign in or sign up. The button goes to the server this browser
+reason `install`; updates and reloads open nothing). It first asks the person to **sign up
+or sign in** (the same flow as the side panel's, below), then says how it works, what the
+extension and Wysebee Cloud are for, and links the documentation on www.wysebee.com. Once
+paired, it says so (and as whom), with a button to Wysebee Cloud: the server this browser
 pairs with (the Server tab's, else the build's), so self-hosted and local builds point at
-their own. Once paired, the page says so when it comes back into view.
+their own.
 
-## Pairing
+## Signing in
 
-1. In the side panel, type a name for the agent (1 to 60 characters) and press **Pair**.
+The side panel's **Agent → General** tab, when not paired, asks the person to **Sign in** or
+**Sign up** (2026-12-09). Signed in, this browser pairs by itself, as a new agent under the
+name in the field (by default the browser and system, e.g. "Chrome on macOS"): no code to
+type. Paired, the panel shows who signed in and the agent; **Sign out** unpairs this browser
+(telling Wysebee; the agent stays there, without a browser), and the next sign-in asks who
+the person is again, so another account can be chosen.
+
+How (`auth.js`, `background.js`'s `signIn`):
+
+1. `GET <cloud>/api/v1/web/config` says how the cloud signs people in.
+2. With an OpenID provider (Auth0 on Wysebee Cloud): its sign-in page opens in a window
+   (`chrome.identity.launchWebAuthFlow`), authorization code + PKCE, as the website's own
+   Auth0 application (the config's `client_id`) asking for the cloud's API as `audience`;
+   **Sign up** opens Auth0's sign-up form (`screen_hint=signup`).
+3. With the access token, `POST /api/v1/browser-links/offers` asks for a pairing offered to
+   this browser, and `POST /start` with that `offer` is claimed for the person at once.
+4. The tokens are used for the offer alone and never kept; the pairing's own secret is what
+   the extension talks to the cloud with afterwards, as before. Only who signed in (email
+   and name, from the ID token) is kept, to show while paired.
+
+A name refused (taken, reserved, too many agents) keeps the offer for its ten minutes, so
+another name is tried without signing in again. A self-hosted server with no sign-in
+(`auth.mode` `none`) pairs the same way with no sign-in window. A server whose sign-in the
+extension cannot do (a self-hosted access token, or no sign-in configured) says so and pairs
+with a code instead (below); **Pair with a code instead** is always offered too.
+
+**Auth0 setup** (once per extension id). The extension signs in as the website's Auth0
+application, from its own redirect URL. In that application's settings add, for the Chrome
+Web Store id and for any unpacked build's id (`chrome://extensions` shows it):
+
+- Allowed Callback URLs: `https://<extension id>.chromiumapp.org/`
+- Allowed Web Origins and Allowed Origins (CORS): `chrome-extension://<extension id>`
+
+Without them the sign-in window shows Auth0's error and the panel says sign-in did not
+finish. The local mock provider (`WYSEBEE_AUTH_MOCK`) allows only localhost redirects, so
+against it pair with a code.
+
+The `identity` permission is for the sign-in window; it adds no warning when the extension
+is installed or updated.
+
+## Pairing with a code
+
+1. In the side panel, choose **Pair with a code instead**, type a name for the agent (1 to
+   60 characters) and press **Pair**.
 2. The panel shows a code, `XXXX-XXXX`, good for ten minutes.
 3. In Wysebee (Desktop or the website, signed in): **Devices → Pair a
    browser**, and type the code.
 4. Wysebee creates a new agent under that name; the panel shows it, and "Connected".
 
 A name already taken or reserved is refused; the panel says why and you pick another.
-**Unpair** (under the agent, once paired) forgets the pairing here and tells Wysebee; the
+**Sign out** (under the agent, once paired) forgets the pairing here and tells Wysebee; the
 agent stays, without a browser. Unpairing in Wysebee, or deleting the agent, unpairs the extension at its next
 check-in.
 
@@ -117,7 +161,7 @@ check-in.
   cannot use this browser, what waits is refused, and the extension **stops polling** — nothing
   is kept open to Wysebee Cloud — but it stays paired; the badge shows OFF. Back on, it carries
   on as the same agent. Pairing again switches it on.
-- **Unpair** (under the agent) stops Wysebee using this browser at once and forgets the
+- **Sign out** (under the agent) stops Wysebee using this browser at once and forgets the
   pairing.
 - **Approvals**: anything on a site you have not trusted asks first, in a small window, a
   notification and the side panel: Allow once, Always allow (that site becomes Trusted),

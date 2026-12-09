@@ -139,6 +139,21 @@ function nodesOf(list) {
 }
 
 /**
+ * What a sign-in that did not pair says (the worker's `sign_in` answer: background.js), in
+ * the side panel and on the welcome page alike. `server`: the cloud, for "could not be reached".
+ */
+export function signInErrorText(res, server) {
+  if (!res) return t("common.workerDown");
+  if (res.error === "invalid_name") return t("pair.nameInvalid");
+  if (res.error === "cancelled") return t("signin.cancelled");
+  if (res.error === "sign_in_failed") return t("signin.failed");
+  if (res.error === "no_sign_in") return t("signin.noSignIn");
+  if (res.error === "unreachable") return t("pair.failed", { server: res.server || server });
+  if (["name_taken", "reserved", "too_many"].includes(res.error)) return t(`pair.refused.${res.error}`);
+  return t("pair.refused.other");
+}
+
+/**
  * What a person typed as a site, as a URL the worker can take the origin of:
  * "localhost:3000" is http, "example.com" https; null for anything but http(s).
  */

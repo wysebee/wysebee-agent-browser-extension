@@ -73,21 +73,38 @@ import * as page from "./page.js";
 import { SERVER } from "./server.js";
 import { SERVER_KEY, checkServer, serverFrom } from "./cloud.js";
 import {
+  accountOf,
+  authorizeUrl,
+  discoveryRequest,
+  endpointsOf,
+  makePkce,
+  offerOf,
+  offerRequest,
+  parseRedirect,
+  randomString,
+  signInModeOf,
+  tokenRequest,
+  webConfigRequest,
+} from "./auth.js";
+import {
   POLL_WAIT_SECONDS,
   UNPAIRED,
   afterPoll,
   backoff,
   browserName,
   checkName,
+  defaultAgentName,
   exchange,
   makeSecret,
   pollRequest,
   polls,
   publicState,
+  refusalOf,
   resultRequest,
   secretHash,
   startRequest,
   started,
+  startedPaired,
   unpairRequest,
   recordingRequest,
 } from "./link.js";
@@ -897,8 +914,167 @@ async function startPairing(typed) {
   if (!link) return { ok: false, error: "unreachable", server };
   linkEpoch += 1;
   await saveLink(link);
+  // Paired with a code typed in Wysebee: nobody signed in here.
+  await chrome.storage.local.remove(ACCOUNT_KEY);
   ensureLoop();
   return { ok: true };
+}
+
+// --- signing in, so pairing needs no code (auth.js) -----------------------------------
+//
+// Sign in (or sign up) with the cloud's own provider in a browser window, ask the cloud for
+// a pairing offered to this browser, and start pairing with it: paired at once, as a new
+// agent. The tokens are used for the offer alone and never kept. Who signed in is kept
+// (`account`) to show while paired. A name refused keeps the offer (in session storage, for
+// its ten minutes), so another name is tried without signing in again.
+
+const ACCOUNT_KEY = "account";
+// Set by Sign out: the next sign-in asks who the person is again, so another account can
+// be chosen, instead of going straight through on the provider's remembered session.
+const SIGNED_OUT_KEY = "signedOut";
+const OFFER_KEY = "pairingOffer";
+
+async function signedInAccount() {
+  const { [ACCOUNT_KEY]: account } = await chrome.storage.local.get(ACCOUNT_KEY);
+  return account && typeof account === "object" ? { email: String(account.email ?? ""), name: String(account.name ?? "") } : { email: "", name: "" };
+}
+
+const cloudFetch = (url, init) => fetch(url, init);
+
+/** Sign in with the provider (OpenID Connect, PKCE) in a window: the access token and who. */
+async function signInWithProvider(how, intent) {
+  let endpoints = null;
+  try {
+    const found = await exchange(cloudFetch, discoveryRequest(how.issuer), 15_000);
+    endpoints = found.status === 200 ? endpointsOf(found.body) : null;
+  } catch {
+    /* said below */
+  }
+  if (!endpoints) return { ok: false, error: "sign_in_failed" };
+  const pkce = await makePkce();
+  const state = randomString(16);
+  const redirectUri = chrome.identity.getRedirectURL();
+  const { [SIGNED_OUT_KEY]: fresh = false } = await chrome.storage.local.get(SIGNED_OUT_KEY);
+  let redirected;
+  try {
+    redirected = await chrome.identity.launchWebAuthFlow({
+      url: authorizeUrl(endpoints.authorize, {
+        clientId: how.clientId,
+        redirectUri,
+        audience: how.audience,
+        connection: how.connection,
+        challenge: pkce.challenge,
+        state,
+        intent,
+        fresh: !!fresh,
+      }),
+      interactive: true,
+    });
+  } catch {
+    // The window was closed, or the provider never sent the person back.
+    return { ok: false, error: "cancelled" };
+  }
+  const back = parseRedirect(redirected, state);
+  if (!back.code) return { ok: false, error: back.error === "cancelled" ? "cancelled" : "sign_in_failed" };
+  let tokens = null;
+  try {
+    const answer = await exchange(
+      cloudFetch,
+      tokenRequest(endpoints.token, { clientId: how.clientId, code: back.code, verifier: pkce.verifier, redirectUri }),
+      15_000,
+    );
+    tokens = answer.status === 200 ? answer.body : null;
+  } catch {
+    /* said below */
+  }
+  if (!tokens || typeof tokens.access_token !== "string") return { ok: false, error: "sign_in_failed" };
+  return { ok: true, accessToken: tokens.access_token, account: accountOf(tokens.id_token) };
+}
+
+/** A pairing offered to this browser by whoever signs in now (or, self-hosted and open, the owner). */
+async function newOffer(server, intent) {
+  let config = null;
+  try {
+    const answer = await exchange(cloudFetch, webConfigRequest(server), 15_000);
+    config = answer.status === 200 ? answer.body : null;
+  } catch {
+    /* said below */
+  }
+  if (!config) return { ok: false, error: "unreachable", server };
+  const how = signInModeOf(config);
+  if (how.mode === "code") return { ok: false, error: "no_sign_in", server };
+  let token = "";
+  let account = { email: "", name: "" };
+  if (how.mode === "oidc") {
+    const signed = await signInWithProvider(how, intent);
+    if (!signed.ok) return signed;
+    token = signed.accessToken;
+    account = signed.account;
+  }
+  let answer;
+  try {
+    answer = await exchange(cloudFetch, offerRequest(server, token), 15_000);
+  } catch {
+    return { ok: false, error: "unreachable", server };
+  }
+  const offer = answer.status === 200 ? offerOf(answer.body, Date.now()) : null;
+  if (!offer) return { ok: false, error: answer.status === 401 || answer.status === 403 ? "sign_in_failed" : "unreachable", server };
+  return { ok: true, offer: { server, ...offer, account } };
+}
+
+/**
+ * Sign in (`intent` "sign_in" or "sign_up") and pair as `typed`. Answers `{ok: true}` once
+ * paired, or `{ok: false, error}`: a name refused (REFUSALS), "cancelled", "sign_in_failed",
+ * "no_sign_in" (this cloud's sign-in is not one the extension can do: pair with a code),
+ * "unreachable", "invalid_name" or "already".
+ */
+async function signIn(intent, typed) {
+  const name = checkName(typed);
+  if (!name) return { ok: false, error: "invalid_name" };
+  if (polls(await loadLink())) return { ok: false, error: "already" };
+  const server = await cloudServer();
+  // Twice at most: an offer kept from a refused name may have run out meanwhile.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let { [OFFER_KEY]: offer } = await chrome.storage.session.get(OFFER_KEY);
+    const kept = !!offer && offer.server === server && offer.expiresAt > Date.now() + 5_000;
+    if (!kept) {
+      const got = await newOffer(server, intent);
+      if (!got.ok) return got;
+      offer = got.offer;
+      await chrome.storage.session.set({ [OFFER_KEY]: offer });
+    }
+    const secret = makeSecret();
+    let answer;
+    try {
+      answer = await exchange(
+        cloudFetch,
+        startRequest(server, { name, secretHash: await secretHash(secret), browser: BROWSER, version: VERSION, offer: offer.token }),
+      );
+    } catch {
+      return { ok: false, error: "unreachable", server };
+    }
+    if (answer.status !== 200) {
+      const reason = refusalOf(answer.body);
+      if (reason === "offer_unknown") {
+        await chrome.storage.session.remove(OFFER_KEY);
+        if (kept) continue;
+      }
+      if (reason === "other" && answer.status === 422) return { ok: false, error: "invalid_name" };
+      return { ok: false, error: reason === "other" || reason === "offer_unknown" ? "unreachable" : reason, server };
+    }
+    // Paired at once; or, should the cloud want the person to confirm in Wysebee, a code.
+    const link = startedPaired(secret, answer.body) ?? started(name, secret, answer.body, Date.now());
+    if (!link) return { ok: false, error: "unreachable", server };
+    await chrome.storage.session.remove(OFFER_KEY);
+    await chrome.storage.local.set({ [ACCOUNT_KEY]: offer.account, enabled: true });
+    await chrome.storage.local.remove(SIGNED_OUT_KEY);
+    linkEpoch += 1;
+    await saveLink(link);
+    ensureLoop();
+    await refreshBadge();
+    return { ok: true, phase: link.phase };
+  }
+  return { ok: false, error: "unreachable", server };
 }
 
 /** Forget the link here, telling the cloud when there is one to tell (best effort). */
@@ -906,6 +1082,7 @@ async function forgetLink() {
   const link = await loadLink();
   linkEpoch += 1;
   await saveLink(UNPAIRED);
+  await chrome.storage.local.remove(ACCOUNT_KEY);
   lastPollOkAt = 0;
   stopEverything();
   let told = true;
@@ -1051,6 +1228,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         // Whether Wysebee Cloud answered a poll lately; only means something when paired.
         connected: polls(link) && isConnected(),
         enabled: await isEnabled(),
+        // Who signed in to pair this browser (auth.js), while it is paired; the name offered
+        // for its agent before one is typed.
+        account: link.phase === "paired" ? await signedInAccount() : null,
+        defaultName: defaultAgentName(navigator.userAgent),
         // The Wysebee Cloud this browser pairs with, and the build's default.
         server: await cloudServer(),
         defaultServer: SERVER,
@@ -1088,9 +1269,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         await forgetLink();
         reply({ ok: true });
       }
-    } else if (msg.type === "unpair") {
-      // Forgotten here whatever the cloud says; `told` is whether it heard.
-      reply({ ok: true, told: await forgetLink() });
+    } else if (msg.type === "sign_in") {
+      // Sign in or sign up (the panel, the welcome page) and pair as the name given.
+      reply(await signIn(msg.intent === "sign_up" ? "sign_up" : "sign_in", msg.name));
+    } else if (msg.type === "unpair" || msg.type === "sign_out") {
+      // Sign out: forgotten here whatever the cloud says (`told` is whether it heard), and
+      // the next sign-in asks who the person is again. The agent stays in Wysebee.
+      const told = await forgetLink();
+      if (msg.type === "sign_out") await chrome.storage.local.set({ [SIGNED_OUT_KEY]: true });
+      reply({ ok: true, told });
     } else if (msg.type === "answer") {
       await settle(String(msg.id), msg.decision);
       reply({ ok: true });

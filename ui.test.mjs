@@ -337,15 +337,36 @@ test("the approval window shows what waits, redraws only on a change, and answer
   assert.equal(page.approvals.allText, fr.approval.nothingWaiting);
 });
 
-test("the welcome page says what Wysebee is for, how to pair, where the docs are, and links to the cloud", async () => {
+test("a sign-in that did not pair is said in words", async () => {
+  const { signInErrorText } = await import("./ui/shared.js");
+  await useLanguage("en");
+  assert.equal(signInErrorText(null, "https://s"), en.common.workerDown);
+  assert.equal(signInErrorText({ error: "invalid_name" }), en.pair.nameInvalid);
+  assert.equal(signInErrorText({ error: "cancelled" }), en.signin.cancelled);
+  assert.equal(signInErrorText({ error: "sign_in_failed" }), en.signin.failed);
+  assert.equal(signInErrorText({ error: "no_sign_in" }), en.signin.noSignIn);
+  assert.equal(signInErrorText({ error: "unreachable", server: "https://a" }, "https://b"), en.pair.failed.replace("{{server}}", "https://a"));
+  assert.equal(signInErrorText({ error: "unreachable" }, "https://b"), en.pair.failed.replace("{{server}}", "https://b"));
+  for (const reason of ["name_taken", "reserved", "too_many"]) assert.equal(signInErrorText({ error: reason }), en.pair.refused[reason]);
+  assert.equal(signInErrorText({ error: "busy" }), en.pair.refused.other);
+});
+
+test("the welcome page asks to sign up or sign in first, pairs, and says what comes next", async () => {
   const page = { welcome: new FakeElement("main") };
   document.getElementById = (id) => page[id];
   const listeners = {};
   document.addEventListener = (type, fn) => {
     listeners[type] = fn;
   };
+  await useLanguage("en");
   let state = null;
-  worker = async (message) => (message.type === "get_state" ? state : { ok: true });
+  const sent = [];
+  let signInAnswer = async () => ({ ok: true });
+  worker = async (message) => {
+    sent.push(message);
+    if (message.type === "sign_in") return signInAnswer(message);
+    return message.type === "get_state" ? state : { ok: true };
+  };
   let opened = [];
   let openPanel = async (options) => {
     opened.push(options);
@@ -366,71 +387,150 @@ test("the welcome page says what Wysebee is for, how to pair, where the docs are
     }
     return out;
   };
+  const byText = (text) => find(page.welcome, (n) => n.tag === "button" && n.allText === text)[0];
   const links = () => find(page.welcome, (n) => n.tag === "a");
+  const input = () => find(page.welcome, (n) => n.tag === "input")[0];
+  const text = () => page.welcome.allText;
 
-  // The worker is not answering: the build's server, in the language already loaded (French, as the tests above left it).
-  assert.equal(document.title, fr.welcome.pageTitle);
-  let text = page.welcome.allText;
-  assert.ok(!text.includes("welcome."), "no message is shown as its key");
-  assert.ok(text.includes(fr.welcome.title) && text.includes(fr.welcome.lead));
-  for (const key of FEATURES) assert.ok(text.includes(fr.welcome.features[key].title), key);
-  for (const key of STEPS) assert.ok(text.includes(fr.welcome.steps[key].title), key);
-  for (const { key } of DOCS) assert.ok(text.includes(fr.welcome.docs[key].title), key);
-  assert.ok(!text.includes(fr.welcome.paired.split("{{")[0]));
-  const cloud = links().filter((a) => a.attrs.href === SERVER);
-  assert.equal(cloud.length, 2, "the button at the top, and the sign-in step");
-  assert.ok(cloud.every((a) => a.allText === fr.welcome.cta && a.attrs.target === "_blank" && a.attrs.rel === "noopener"));
+  // The worker is not answering: the build's server, and sign up first.
+  assert.equal(document.title, en.welcome.pageTitle);
+  assert.ok(!text().includes("welcome.") && !text().includes("signin."), "no message is shown as its key");
+  assert.ok(text().includes(en.welcome.getStarted));
+  assert.ok(byText(en.welcome.signUp) && byText(en.signin.signIn));
+  assert.equal(input().attrs.id, "agent-name");
+  for (const key of FEATURES) assert.ok(text().includes(en.welcome.features[key].title), key);
+  for (const key of STEPS) assert.ok(text().includes(en.welcome.steps[key].title), key);
+  for (const { key } of DOCS) assert.ok(text().includes(en.welcome.docs[key].title), key);
+  assert.ok(text().includes(en.welcome.server.replace("{{server}}", SERVER)));
   assert.deepEqual(
-    links().filter((a) => a.attrs.href !== SERVER).map((a) => a.attrs.href),
-    DOCS.map((d) => d.url),
+    links().map((a) => a.attrs.href),
+    [DOCS[1].url, ...DOCS.map((d) => d.url)],
+    "how to connect an AI app, then the docs",
   );
+  for (const a of links()) assert.ok(a.attrs.target === "_blank" && a.attrs.rel === "noopener");
   for (const { url } of DOCS) assert.match(url, /^https:\/\/www\.wysebee\.com\//);
 
-  // A self-hosted server, in French, paired: the cloud buttons go to that server.
-  state = { language: "fr", theme: "dark", server: "https://wysebee.example.com", link: { phase: "paired", agent: { name: "research", label: "Research" } } };
+  // Not paired, in French: the name offered is the worker's.
+  state = { language: "fr", theme: "dark", server: "https://wysebee.example.com", defaultName: "Chrome on macOS", link: { phase: "unpaired" } };
   await render();
   assert.equal(document.documentElement.dataset.theme, "dark");
   assert.equal(document.title, fr.welcome.pageTitle);
-  text = page.welcome.allText;
-  assert.ok(text.includes(fr.welcome.paired.replace("{{label}}", "Research")));
-  assert.ok(text.includes(fr.welcome.ctaHint.replace("{{server}}", "https://wysebee.example.com")));
-  assert.equal(links().filter((a) => a.attrs.href === "https://wysebee.example.com").length, 2);
-  // An agent with no label goes by its name; a state with no server is the build's.
+  assert.equal(input().value, "Chrome on macOS");
+  assert.ok(text().includes(fr.welcome.server.replace("{{server}}", "https://wysebee.example.com")));
+
+  // No name: said, and nothing sent.
+  input().listeners.input({ target: { value: "  " } });
+  sent.length = 0;
+  byText(fr.welcome.signUp).listeners.click();
+  await settle();
+  assert.deepEqual(sent, []);
+  assert.ok(text().includes(fr.pair.nameInvalid));
+  input().listeners.input({ target: { value: "x".repeat(61) } });
+  byText(fr.welcome.signUp).listeners.click();
+  await settle();
+  assert.deepEqual(sent, []);
+
+  // Sign up: waiting while the window is open (coming back into view draws nothing), then paired.
+  input().listeners.input({ target: { value: " Research " } });
+  let finish;
+  signInAnswer = () => new Promise((resolve) => (finish = resolve));
+  byText(fr.welcome.signUp).listeners.click();
+  await settle();
+  assert.deepEqual(sent[0], { type: "sign_in", intent: "sign_up", name: "Research" });
+  assert.ok(byText(fr.signin.waiting).disabled);
+  assert.ok(text().includes(fr.signin.windowHint));
+  sent.length = 0;
+  document.visibilityState = "visible";
+  listeners.visibilitychange();
+  await settle();
+  assert.deepEqual(sent, [], "not drawn again while signing in");
+  state = { ...state, link: { phase: "paired", agent: { name: "research", label: "Research" } }, account: { email: "ana@example.test", name: "" } };
+  finish({ ok: true });
+  await settle();
+  await settle();
+  assert.ok(text().includes(fr.welcome.paired.replace("{{label}}", "Research")));
+  assert.ok(text().includes(fr.signin.signedInAs.replace("{{account}}", "ana@example.test")));
+  assert.equal(links()[0].attrs.href, "https://wysebee.example.com");
+  assert.equal(links()[0].allText, fr.welcome.openCloud);
+  assert.equal(input(), undefined);
+
+  // Paired with a code (nobody signed in here), an agent with no label, and the build's server.
   state = { language: "fr", link: { phase: "paired", agent: { name: "research" } } };
   await render();
-  assert.ok(page.welcome.allText.includes(fr.welcome.paired.replace("{{label}}", "research")));
-  assert.equal(links().filter((a) => a.attrs.href === SERVER).length, 2);
+  assert.ok(text().includes(fr.welcome.paired.replace("{{label}}", "research")));
+  assert.ok(!text().includes(fr.signin.signedInAs.split("{{")[0]));
+  assert.equal(links()[0].attrs.href, SERVER);
+  // An account with no email goes by its name.
+  state = { ...state, account: { email: "", name: "Ana" } };
+  await render();
+  assert.ok(text().includes(fr.signin.signedInAs.replace("{{account}}", "Ana")));
 
-  // Coming back into view draws it again (paired in the side panel meanwhile); hidden does not.
+  // Hidden, nothing; back into view, drawn again (unpaired in the side panel meanwhile).
   state = { language: "fr", link: { phase: "unpaired" } };
   document.visibilityState = "hidden";
   listeners.visibilitychange();
   await settle();
-  assert.ok(page.welcome.allText.includes(fr.welcome.paired.replace("{{label}}", "research")));
+  assert.ok(text().includes(fr.welcome.paired.replace("{{label}}", "research")));
   document.visibilityState = "visible";
   listeners.visibilitychange();
   await settle();
-  assert.ok(!page.welcome.allText.includes(fr.welcome.paired.replace("{{label}}", "research")));
+  assert.ok(text().includes(fr.welcome.getStarted));
+  assert.equal(input().value, " Research ", "what was typed is kept");
 
-  // "Open the side panel" opens it beside this tab; when the browser will not, the hint shows.
-  const button = () => find(page.welcome, (n) => n.tag === "button")[0];
-  const hint = () => find(page.welcome, (n) => n.allText === fr.welcome.steps.panel.fallback)[0];
-  assert.equal(button().allText, fr.welcome.steps.panel.open);
-  assert.equal(hint().attrs.hidden, "");
-  button().listeners.click();
+  // Sign in that fails: said. Cancelled, the worker down, then "already" (says nothing).
+  signInAnswer = async () => ({ ok: false, error: "cancelled" });
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  assert.equal(sent.at(-2).intent, "sign_in");
+  assert.ok(text().includes(fr.signin.cancelled));
+  signInAnswer = async () => null;
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  assert.ok(text().includes(fr.common.workerDown));
+  signInAnswer = async () => ({ ok: false, error: "already" });
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  assert.ok(!text().includes(fr.common.workerDown));
+
+  // A cloud with no sign-in from the extension: said, with a way to the side panel.
+  signInAnswer = async () => ({ ok: false, error: "no_sign_in", server: "https://wysebee.example.com" });
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  assert.ok(text().includes(fr.signin.noSignIn));
+  const panelButtons = () => find(page.welcome, (n) => n.tag === "button" && n.allText === fr.welcome.openPanel);
+  assert.equal(panelButtons().length, 2, "in the sign-in card, and in the last step");
+  panelButtons()[0].listeners.click();
   await settle();
   assert.deepEqual(opened, [{ windowId: 3 }]);
+  // A worker that stopped answering mid-way: the build's server is named.
+  state = null;
+  signInAnswer = async () => ({ ok: false, error: "unreachable" });
+  byText(fr.signin.signIn).listeners.click();
+  await settle();
+  await settle();
+  assert.ok(text().includes(fr.pair.failed.replace("{{server}}", SERVER)));
+
+  // "Open the side panel" opens it beside this tab; when the browser will not, the hint shows.
+  const hint = () => find(page.welcome, (n) => n.allText === fr.welcome.panelFallback)[0];
+  assert.equal(hint().attrs.hidden, "");
+  panelButtons()[0].listeners.click();
+  await settle();
+  assert.deepEqual(opened, [{ windowId: 3 }, { windowId: 3 }]);
   assert.equal(hint().hidden, undefined);
   openPanel = async () => {
     throw new Error("No user gesture");
   };
-  button().listeners.click();
+  panelButtons()[0].listeners.click();
   await settle();
   assert.equal(hint().hidden, false);
   await render();
   chrome.sidePanel.open = () => {
     throw new TypeError("No matching signature");
   };
-  button().listeners.click();
+  panelButtons()[0].listeners.click();
   assert.equal(hint().hidden, false);
 });

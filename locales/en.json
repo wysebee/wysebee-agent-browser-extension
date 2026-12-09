@@ -265,20 +265,18 @@
     "server": "On {{server}}"
   },
   "unpair": {
-    "button": "Unpair",
-    "confirm": "Unpair this browser? The agent “{{label}}” stays in Wysebee, without a browser.",
-    "yes": "Unpair",
+    "button": "Sign out",
+    "confirm": "Sign out? This browser is unpaired, and the agent “{{label}}” stays in Wysebee, without a browser.",
+    "yes": "Sign out",
     "cancel": "Cancel",
-    "hint": "Stops Wysebee using this browser. To use it again, pair it as a new agent."
+    "hint": "Stops Wysebee using this browser at once. Sign in again to pair it as a new agent."
   },
   "waiting": "Waiting for you",
   "welcome": {
     "pageTitle": "Welcome to Wysebee Agent",
     "title": "Welcome to Wysebee Agent",
-    "lead": "Your browser, as an agent of its own. Pair it with Wysebee Cloud, then ask Claude, ChatGPT or any AI app that speaks MCP to work in your tabs, only where and when you allow it.",
-    "cta": "Sign in or sign up to Wysebee Cloud",
-    "ctaHint": "Free to start. You need a Wysebee account to pair this browser. Wysebee Cloud: {{server}}",
-    "paired": "This browser is paired as “{{label}}”. You are all set: talk to it from Wysebee or your AI app.",
+    "lead": "Your browser, as an agent of its own. Sign in to Wysebee and this browser pairs by itself; then ask Claude, ChatGPT or any AI app that speaks MCP to work in your tabs, only where and when you allow it.",
+    "paired": "You are all set: this browser is paired as “{{label}}”.",
     "features": {
       "title": "What you can do with Wysebee",
       "test": {
@@ -303,24 +301,23 @@
       }
     },
     "steps": {
-      "title": "Pair this browser with Wysebee Cloud",
+      "title": "How it works",
       "signIn": {
-        "title": "Sign in to Wysebee Cloud",
-        "text": "Open Wysebee Cloud and sign in, or create a free account."
+        "title": "Sign up or sign in",
+        "text": "Use the buttons above. A Wysebee account is free to start."
       },
-      "panel": {
-        "title": "Open the Wysebee Agent side panel",
-        "text": "Click the bee in the browser's toolbar. To keep it there, pin Wysebee Agent from the puzzle-piece Extensions menu.",
-        "open": "Open the side panel",
-        "fallback": "The side panel could not be opened from here. Click the bee in the toolbar instead."
+      "paired": {
+        "title": "This browser pairs by itself",
+        "text": "It becomes an agent of its own in Wysebee, under the name you chose, and the side panel shows it as Connected. No code to type."
       },
-      "pair": {
-        "title": "Name the agent and press Pair",
-        "text": "Give it a name you will recognise, such as “Research browser”. The panel shows a code like XXXX-XXXX, good for ten minutes."
+      "connect": {
+        "title": "Connect your AI app",
+        "text": "Add Wysebee to Claude, ChatGPT or any app that speaks MCP, then ask it to use this browser's agent.",
+        "link": "How to connect"
       },
-      "code": {
-        "title": "Type the code in Wysebee",
-        "text": "In Wysebee Cloud, open Devices → Pair a browser and type the code. The panel then shows your agent as Connected."
+      "control": {
+        "title": "Choose where it may act",
+        "text": "Click the bee in the toolbar to open the side panel: trust sites, block kinds of request, or sign out. Anything else asks you first."
       }
     },
     "docs": {
@@ -341,6 +338,28 @@
         "title": "All documentation",
         "text": "Self-hosting, the Mac, Windows and Android agents, and more."
       }
-    }
+    },
+    "getStarted": "Get started: sign up free, or sign in",
+    "signUp": "Sign up free",
+    "openCloud": "Open Wysebee Cloud",
+    "openPanel": "Open the side panel",
+    "panelFallback": "The side panel could not be opened from here. Click the bee in the browser's toolbar instead.",
+    "server": "Wysebee Cloud: {{server}}"
+  },
+  "signin": {
+    "title": "Sign in to Wysebee",
+    "intro": "Sign in, or create a free account, and this browser pairs with your Wysebee account as an agent of its own. Only that agent can use this browser.",
+    "nameLabel": "Name this browser's agent",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "waiting": "Waiting for sign-in…",
+    "hint": "A sign-in window opens. Once you are signed in, this browser pairs by itself: no code to type.",
+    "windowHint": "Finish signing in in the window that opened.",
+    "cancelled": "Sign-in was cancelled, or did not finish. Try again.",
+    "failed": "Signing in to Wysebee did not work. Try again, or pair with a code instead.",
+    "noSignIn": "This Wysebee Cloud does not offer sign-in from the extension. Pair with a code instead: type it in Wysebee under Devices → Pair a browser.",
+    "useCode": "Pair with a code instead",
+    "useSignIn": "Sign in instead",
+    "signedInAs": "Signed in as {{account}}"
   }
 }

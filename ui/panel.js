@@ -8,7 +8,7 @@
 
 import { SITE_MODES, isWysebeeOrigin } from "../policy.js";
 import { checkServer } from "../cloud.js";
-import { LANGUAGE_NAMES, THEMES, approvalList, copyButton, el, fill, send, t, toSiteUrl, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
+import { LANGUAGE_NAMES, THEMES, approvalList, copyButton, el, fill, send, signInErrorText, t, toSiteUrl, useBrowserLanguage, useLanguage, useTheme } from "./shared.js";
 
 /** Kinds of request, grouped as the settings show them (policy.js's BLOCKABLE). */
 const REQUEST_KINDS = [
@@ -58,6 +58,10 @@ const ui = {
   busy: false,
   pairError: "",
   nameDraft: "",
+  // Not paired: sign in (the default), or pair with a code typed in Wysebee.
+  codeMode: false,
+  // Which of Sign in / Sign up is waiting for the sign-in window.
+  signingIn: "",
   siteError: "",
   siteMode: "auto",
   confirmUnpair: false,
@@ -103,7 +107,7 @@ function render() {
   // "Wysebee Agent" or "Wysebee Agent Local" (scripts/build.mjs).
   $("name").textContent = chrome.runtime.getManifest().name;
 
-  draw("link", [{ ...link, expiresIn: 0 }, state.connected, state.enabled, state.server, ui.busy, ui.pairError, ui.confirmUnpair], renderLink);
+  draw("link", [{ ...link, expiresIn: 0 }, state.connected, state.enabled, state.server, state.account, ui.busy, ui.pairError, ui.confirmUnpair, ui.codeMode, ui.signingIn], renderLink);
   tick();
 
   const paired = link.phase === "paired";
@@ -142,7 +146,7 @@ function render() {
 
 // --- the link: pairing, or the agent this browser belongs to -------------------------
 
-/** Unpair, under the paired agent: asked twice. */
+/** Sign out, under the paired agent: asked twice. Unpairs this browser; the agent stays. */
 function unpairCard(link) {
   return el(
     "div",
@@ -160,7 +164,8 @@ function unpairCard(link) {
               text: t("unpair.yes"),
               onclick: async () => {
                 ui.confirmUnpair = false;
-                await send({ type: "unpair" });
+                ui.codeMode = false;
+                await send({ type: "sign_out" });
                 await refresh();
               },
             }),
@@ -225,7 +230,9 @@ function renderLink() {
   const { link } = state;
   const box = $("link");
   if (link.phase === "paired") {
+    const who = state.account?.email || state.account?.name;
     fill(box,
+      who ? el("p", { class: "muted small", text: t("signin.signedInAs", { account: who }) }) : null,
       el("p", { class: "muted small", text: t("link.agent") }),
       el("p", { class: "agent-label", text: link.agent.label || link.agent.name }),
       el("p", { class: "muted", text: `@${link.agent.name}` }),
@@ -270,7 +277,11 @@ function renderLink() {
     );
     return;
   }
-  // Not paired: the agent's name, and Pair.
+  if (!ui.codeMode) {
+    renderSignIn(box, link);
+    return;
+  }
+  // Pairing with a code: the agent's name, and Pair.
   const input = el("input", {
     id: "agent-name",
     type: "text",
@@ -303,9 +314,113 @@ function renderLink() {
         "div",
         { class: "row" },
         el("button", { class: "btn primary", type: "submit", disabled: ui.busy, text: t(ui.busy ? "pair.starting" : "pair.pair") }),
+        el("button", {
+          class: "btn",
+          type: "button",
+          disabled: ui.busy,
+          text: t("signin.useSignIn"),
+          onclick: () => {
+            ui.codeMode = false;
+            ui.pairError = "";
+            render();
+          },
+        }),
       ),
     ),
   );
+}
+
+/** Not paired: sign in or sign up, and this browser pairs by itself as the name given. */
+function renderSignIn(box, link) {
+  ui.nameDraft = ui.nameDraft || state.defaultName || "";
+  const input = el("input", {
+    id: "agent-name",
+    type: "text",
+    maxlength: "60",
+    autocomplete: "off",
+    placeholder: t("pair.namePlaceholder"),
+    value: ui.nameDraft,
+    disabled: ui.busy,
+    oninput: (e) => {
+      ui.nameDraft = e.target.value;
+    },
+  });
+  const button = (intent, primary) =>
+    el("button", {
+      class: primary ? "btn primary" : "btn",
+      type: primary ? "submit" : "button",
+      disabled: ui.busy,
+      text: t(ui.signingIn === intent ? "signin.waiting" : intent === "sign_up" ? "signin.signUp" : "signin.signIn"),
+      onclick: primary
+        ? null
+        : () => {
+            void signIn(intent, input.value);
+          },
+    });
+  fill(box,
+    link.notice === "unpaired" ? el("p", { class: "notice", text: t("pair.unpairedNotice") }) : null,
+    el("p", { class: "agent-label", text: t("signin.title") }),
+    el("p", { text: t("signin.intro") }),
+    el(
+      "form",
+      {
+        class: "stack",
+        onsubmit: (e) => {
+          e.preventDefault();
+          void signIn("sign_in", input.value);
+        },
+      },
+      el("label", { for: "agent-name", class: "label", text: t("signin.nameLabel") }),
+      input,
+      ui.pairError ? el("p", { class: "error small", role: "alert", text: ui.pairError }) : null,
+      el("div", { class: "row" }, button("sign_in", true), button("sign_up", false)),
+      el("p", { class: "muted small", text: t(ui.busy ? "signin.windowHint" : "signin.hint") }),
+    ),
+    el("p", { class: "muted small", text: t("pair.server", { server: state.server }) }),
+    el(
+      "div",
+      { class: "row" },
+      el("button", {
+        class: "btn link",
+        type: "button",
+        disabled: ui.busy,
+        text: t("signin.useCode"),
+        onclick: () => {
+          ui.codeMode = true;
+          ui.pairError = "";
+          render();
+        },
+      }),
+    ),
+  );
+}
+
+async function signIn(intent, typed) {
+  const name = String(typed ?? "").trim();
+  if (!name || [...name].length > 60) {
+    ui.pairError = t("pair.nameInvalid");
+    render();
+    return;
+  }
+  ui.busy = true;
+  ui.signingIn = intent;
+  ui.pairError = "";
+  render();
+  const res = await send({ type: "sign_in", intent, name });
+  ui.busy = false;
+  ui.signingIn = "";
+  if (res?.ok) {
+    ui.nameDraft = "";
+  } else if (res?.error === "no_sign_in") {
+    // This cloud's sign-in is not one the extension can do: pair with a code instead.
+    ui.codeMode = true;
+    ui.nameDraft = name;
+    ui.pairError = t("signin.noSignIn");
+  } else if (res?.error !== "already") {
+    ui.pairError = signInErrorText(res, state.server);
+  }
+  await refresh();
+  render();
 }
 
 /** The countdown under the code, by this page's clock. */

@@ -265,20 +265,18 @@
     "server": "Sur {{server}}"
   },
   "unpair": {
-    "button": "Dissocier",
-    "confirm": "Dissocier ce navigateur ? L'agent « {{label}} » reste dans Wysebee, sans navigateur.",
-    "yes": "Dissocier",
+    "button": "Se déconnecter",
+    "confirm": "Se déconnecter ? Ce navigateur est dissocié, et l'agent « {{label}} » reste dans Wysebee, sans navigateur.",
+    "yes": "Se déconnecter",
     "cancel": "Annuler",
-    "hint": "Wysebee n'utilisera plus ce navigateur. Pour l'utiliser de nouveau, associez-le comme nouvel agent."
+    "hint": "Wysebee cesse aussitôt d'utiliser ce navigateur. Reconnectez-vous pour l'associer comme un nouvel agent."
   },
   "waiting": "En attente de votre réponse",
   "welcome": {
     "pageTitle": "Bienvenue dans Wysebee Agent",
     "title": "Bienvenue dans Wysebee Agent",
-    "lead": "Votre navigateur, un agent à part entière. Associez-le à Wysebee Cloud, puis demandez à Claude, ChatGPT ou toute application d'IA compatible MCP de travailler dans vos onglets, uniquement là où et quand vous l'autorisez.",
-    "cta": "Se connecter ou s'inscrire à Wysebee Cloud",
-    "ctaHint": "Gratuit pour commencer. Un compte Wysebee est nécessaire pour associer ce navigateur. Wysebee Cloud : {{server}}",
-    "paired": "Ce navigateur est associé en tant que « {{label}} ». Tout est prêt : parlez-lui depuis Wysebee ou votre application d'IA.",
+    "lead": "Votre navigateur, un agent à part entière. Connectez-vous à Wysebee et ce navigateur s'associe tout seul ; demandez ensuite à Claude, ChatGPT ou toute application d'IA compatible MCP de travailler dans vos onglets, uniquement là où et quand vous l'autorisez.",
+    "paired": "Tout est prêt : ce navigateur est associé en tant que « {{label}} ».",
     "features": {
       "title": "Ce que vous pouvez faire avec Wysebee",
       "test": {
@@ -303,24 +301,23 @@
       }
     },
     "steps": {
-      "title": "Associer ce navigateur à Wysebee Cloud",
+      "title": "Comment ça marche",
       "signIn": {
-        "title": "Se connecter à Wysebee Cloud",
-        "text": "Ouvrez Wysebee Cloud et connectez-vous, ou créez un compte gratuit."
+        "title": "Inscrivez-vous ou connectez-vous",
+        "text": "Utilisez les boutons ci-dessus. Un compte Wysebee est gratuit pour commencer."
       },
-      "panel": {
-        "title": "Ouvrir le panneau latéral Wysebee Agent",
-        "text": "Cliquez sur l'abeille dans la barre d'outils du navigateur. Pour qu'elle y reste, épinglez Wysebee Agent depuis le menu Extensions (la pièce de puzzle).",
-        "open": "Ouvrir le panneau latéral",
-        "fallback": "Le panneau latéral n'a pas pu être ouvert d'ici. Cliquez plutôt sur l'abeille dans la barre d'outils."
+      "paired": {
+        "title": "Ce navigateur s'associe tout seul",
+        "text": "Il devient un agent à part entière dans Wysebee, sous le nom choisi, et le panneau latéral l'indique comme Connecté. Aucun code à saisir."
       },
-      "pair": {
-        "title": "Nommer l'agent et appuyer sur Associer",
-        "text": "Donnez-lui un nom que vous reconnaîtrez, comme « Navigateur de recherche ». Le panneau affiche un code du type XXXX-XXXX, valable dix minutes."
+      "connect": {
+        "title": "Connectez votre application d'IA",
+        "text": "Ajoutez Wysebee à Claude, ChatGPT ou toute application compatible MCP, puis demandez-lui d'utiliser l'agent de ce navigateur.",
+        "link": "Comment se connecter"
       },
-      "code": {
-        "title": "Saisir le code dans Wysebee",
-        "text": "Dans Wysebee Cloud, ouvrez Appareils → Associer un navigateur et saisissez le code. Le panneau indique ensuite votre agent comme Connecté."
+      "control": {
+        "title": "Choisissez où il peut agir",
+        "text": "Cliquez sur l'abeille dans la barre d'outils pour ouvrir le panneau latéral : approuvez des sites, bloquez des types de requêtes ou déconnectez-vous. Tout le reste vous est d'abord demandé."
       }
     },
     "docs": {
@@ -341,6 +338,28 @@
         "title": "Toute la documentation",
         "text": "Auto-hébergement, agents Mac, Windows et Android, et plus encore."
       }
-    }
+    },
+    "getStarted": "Pour commencer : inscrivez-vous gratuitement, ou connectez-vous",
+    "signUp": "S'inscrire gratuitement",
+    "openCloud": "Ouvrir Wysebee Cloud",
+    "openPanel": "Ouvrir le panneau latéral",
+    "panelFallback": "Le panneau latéral n'a pas pu être ouvert d'ici. Cliquez plutôt sur l'abeille dans la barre d'outils du navigateur.",
+    "server": "Wysebee Cloud : {{server}}"
+  },
+  "signin": {
+    "title": "Se connecter à Wysebee",
+    "intro": "Connectez-vous, ou créez un compte gratuit, et ce navigateur s'associe à votre compte Wysebee comme un agent à part entière. Seul cet agent peut utiliser ce navigateur.",
+    "nameLabel": "Nom de l'agent de ce navigateur",
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "waiting": "En attente de la connexion…",
+    "hint": "Une fenêtre de connexion s'ouvre. Une fois connecté, ce navigateur s'associe tout seul : aucun code à saisir.",
+    "windowHint": "Terminez la connexion dans la fenêtre qui s'est ouverte.",
+    "cancelled": "La connexion a été annulée ou n'a pas abouti. Réessayez.",
+    "failed": "La connexion à Wysebee n'a pas fonctionné. Réessayez, ou associez plutôt avec un code.",
+    "noSignIn": "Ce Wysebee Cloud ne propose pas la connexion depuis l'extension. Associez plutôt avec un code : saisissez-le dans Wysebee sous Appareils → Associer un navigateur.",
+    "useCode": "Associer plutôt avec un code",
+    "useSignIn": "Se connecter plutôt",
+    "signedInAs": "Connecté en tant que {{account}}"
   }
 }

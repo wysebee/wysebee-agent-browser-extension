@@ -30,6 +30,10 @@ export const DEVTOOLS_METHODS = new Set([
   "Emulation.clearDeviceMetricsOverride",
   "Emulation.setTouchEmulationEnabled",
   "Emulation.setUserAgentOverride",
+  // browser_viewport's display preferences: reduced motion, forced colours, dark mode, print.
+  "Emulation.setEmulatedMedia",
+  // browser_accessibility: the tree a screen reader is given. Read only.
+  "Accessibility.getFullAXTree",
 ]);
 
 // The domains a recording turns on, in order.
@@ -181,6 +185,8 @@ export class Recorder {
     this.sent = new Map();
     // Set while browser_viewport has changed the tab: what to put back.
     this.viewport = null;
+    // Set while browser_viewport emulates display preferences (Emulation.setEmulatedMedia).
+    this.media = null;
   }
 
   start() {
@@ -191,6 +197,7 @@ export class Recorder {
   stop() {
     this.recording = false;
     this.viewport = null; // a detached debugger takes every override with it
+    this.media = null;
   }
 
   pushConsole(entry) {
@@ -461,4 +468,43 @@ export function checkViewport({ width, height, device_scale_factor = 0, mobile =
     throw new Error("device_scale_factor must be between 0.5 and 4 (or 0 for the screen's own).");
   }
   return { width: w, height: h, deviceScaleFactor: dpr, mobile: !!mobile };
+}
+
+// The display preferences browser_viewport can emulate: argument -> [CSS media feature,
+// the values it takes]. Each is what a person sets in their system (reduce motion, high
+// contrast, dark mode) and a page should honour.
+export const MEDIA_FEATURES = {
+  reduced_motion: ["prefers-reduced-motion", ["reduce", "no-preference"]],
+  color_scheme: ["prefers-color-scheme", ["light", "dark"]],
+  forced_colors: ["forced-colors", ["active", "none"]],
+  contrast: ["prefers-contrast", ["more", "less", "no-preference"]],
+};
+export const MEDIA_TYPES = ["screen", "print"];
+
+/**
+ * The display preferences asked of browser_viewport, as Emulation.setEmulatedMedia's
+ * params, or null when none is given. Throws on a value it does not know.
+ */
+export function checkMedia(args = {}) {
+  const features = [];
+  for (const [arg, [name, values]] of Object.entries(MEDIA_FEATURES)) {
+    if (args[arg] == null) continue;
+    const v = String(args[arg]);
+    if (!values.includes(v)) throw new Error(`${arg} must be one of ${values.join(", ")}.`);
+    features.push({ name, value: v });
+  }
+  let media = "";
+  if (args.media_type != null) {
+    media = String(args.media_type);
+    if (!MEDIA_TYPES.includes(media)) throw new Error(`media_type must be one of ${MEDIA_TYPES.join(", ")}.`);
+  }
+  return features.length || media ? { media, features } : null;
+}
+
+// What clears every emulated preference.
+export const NO_MEDIA = { media: "", features: [] };
+
+/** Whether browser_viewport was given a size to set (width and height). */
+export function wantsSize(args = {}) {
+  return args.width != null || args.height != null;
 }

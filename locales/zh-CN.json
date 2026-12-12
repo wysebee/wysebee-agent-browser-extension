@@ -19,6 +19,7 @@
       "bookmarksQuery": "在你的书签中搜索“{{query}}”",
       "bookmarks": "读取你的书签",
       "mouseNative": "在 {{origin}} 上使用鼠标（真实输入）",
+      "key": "在 {{origin}} 上按 {{key}}",
       "mouse": "在 {{origin}} 上使用鼠标",
       "screenshot": "截取 {{origin}} 的屏幕截图",
       "activate": "切换到 {{origin}} 上的标签页",
@@ -30,6 +31,7 @@
       "viewport": "更改 {{origin}} 的窗口尺寸",
       "inspect": "检查 {{origin}} 上的一个元素",
       "audit": "审核 {{origin}} 上的页面",
+      "accessibility": "读取 {{origin}} 上的无障碍树",
       "performance": "测量 {{origin}} 的性能",
       "reload": "重新加载 {{origin}} 上的页面",
       "mock": "在 {{origin}} 上模拟网络响应：{{rules}}",
@@ -109,6 +111,10 @@
           "label": "使用鼠标",
           "hint": "按下、移动和松开，在页面中模拟。"
         },
+        "browser_key": {
+          "label": "按键",
+          "hint": "通过浏览器调试器按 Tab、Enter、Esc 和方向键，检查键盘可访问性，并报告焦点落在哪里。"
+        },
         "native_input": {
           "label": "以真实输入使用鼠标",
           "hint": "通过浏览器的调试器，与你本人的操作无法区分。"
@@ -156,6 +162,10 @@
         "browser_audit": {
           "label": "审核页面",
           "hint": "检查无障碍、SEO 和常见问题。"
+        },
+        "browser_accessibility": {
+          "label": "读取无障碍树",
+          "hint": "屏幕阅读器获得的角色、名称、标题和状态。"
         },
         "browser_performance": {
           "label": "测量性能",

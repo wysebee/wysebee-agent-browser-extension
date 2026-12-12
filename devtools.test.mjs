@@ -8,19 +8,25 @@ import {
   MAX_RESULT,
   RECORDING_DOMAINS,
   Recorder,
+  MEDIA_FEATURES,
+  NO_MEDIA,
+  checkMedia,
   checkViewport,
   evaluationResult,
   formatValue,
   redactBody,
   redactHeaders,
   responseBody,
+  wantsSize,
 } from "./devtools.js";
 import { ALLOWED_METHODS } from "./native_input.js";
 
 test("the method list is exactly what the developer tools need, and no cookie or interception call", () => {
   assert.deepEqual([...DEVTOOLS_METHODS].sort(), [
+    "Accessibility.getFullAXTree",
     "Emulation.clearDeviceMetricsOverride",
     "Emulation.setDeviceMetricsOverride",
+    "Emulation.setEmulatedMedia",
     "Emulation.setTouchEmulationEnabled",
     "Emulation.setUserAgentOverride",
     "Log.enable",
@@ -386,4 +392,42 @@ test("a text body that is missing reads as empty; an undefined value as null", (
     length: 0,
   });
   assert.deepEqual(evaluationResult({ result: { type: "object", value: undefined } }), { ok: true, type: "object", result: null });
+});
+
+test("display preferences become one setEmulatedMedia call, and a bad value is refused", () => {
+  assert.equal(checkMedia({}), null);
+  assert.equal(checkMedia(), null);
+  assert.deepEqual(checkMedia({ reduced_motion: "reduce", forced_colors: "active" }), {
+    media: "",
+    features: [
+      { name: "prefers-reduced-motion", value: "reduce" },
+      { name: "forced-colors", value: "active" },
+    ],
+  });
+  assert.deepEqual(checkMedia({ color_scheme: "dark", contrast: "more", media_type: "print" }), {
+    media: "print",
+    features: [
+      { name: "prefers-color-scheme", value: "dark" },
+      { name: "prefers-contrast", value: "more" },
+    ],
+  });
+  assert.deepEqual(checkMedia({ media_type: "screen" }), { media: "screen", features: [] });
+  assert.throws(() => checkMedia({ reduced_motion: "yes" }), /reduced_motion must be one of reduce, no-preference/);
+  assert.throws(() => checkMedia({ media_type: "tv" }), /media_type must be one of screen, print/);
+  assert.equal(Object.keys(MEDIA_FEATURES).length, 4);
+  assert.deepEqual(NO_MEDIA, { media: "", features: [] });
+});
+
+test("a size is asked for when either dimension is given", () => {
+  assert.equal(wantsSize({ width: 320 }), true);
+  assert.equal(wantsSize({ height: 600 }), true);
+  assert.equal(wantsSize({ reduced_motion: "reduce" }), false);
+  assert.equal(wantsSize(), false);
+});
+
+test("stopping the recorder forgets emulated media too", () => {
+  const rec = new Recorder();
+  rec.media = { media: "", features: [] };
+  rec.stop();
+  assert.equal(rec.media, null);
 });

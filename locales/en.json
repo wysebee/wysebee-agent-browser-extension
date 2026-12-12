@@ -19,6 +19,7 @@
       "bookmarksQuery": "Search your bookmarks for “{{query}}”",
       "bookmarks": "Read your bookmarks",
       "mouseNative": "Use the mouse on {{origin}} (real input)",
+      "key": "Press {{key}} on {{origin}}",
       "mouse": "Use the mouse on {{origin}}",
       "screenshot": "Take a screenshot of {{origin}}",
       "activate": "Switch to a tab on {{origin}}",
@@ -30,6 +31,7 @@
       "viewport": "Change the window size on {{origin}}",
       "inspect": "Inspect an element on {{origin}}",
       "audit": "Audit the page on {{origin}}",
+      "accessibility": "Read the accessibility tree on {{origin}}",
       "performance": "Measure performance on {{origin}}",
       "reload": "Reload the page on {{origin}}",
       "mock": "Fake network responses on {{origin}}: {{rules}}",
@@ -109,6 +111,10 @@
           "label": "Use the mouse",
           "hint": "Press, move and release, simulated in the page."
         },
+        "browser_key": {
+          "label": "Press keys",
+          "hint": "Tab, Enter, Escape and arrows, through the browser's debugger, to check keyboard access. Reports where focus lands."
+        },
         "native_input": {
           "label": "Use the mouse with real input",
           "hint": "Through the browser's debugger, indistinguishable from you."
@@ -156,6 +162,10 @@
         "browser_audit": {
           "label": "Audit pages",
           "hint": "Check accessibility, SEO and common mistakes."
+        },
+        "browser_accessibility": {
+          "label": "Read the accessibility tree",
+          "hint": "Roles, names, headings and states, as a screen reader is given them."
         },
         "browser_performance": {
           "label": "Measure performance",

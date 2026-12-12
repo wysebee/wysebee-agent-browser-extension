@@ -5,9 +5,16 @@
 // nothing here executes anything the page supplies, and values read out of a page are
 // data for the caller, never instructions for this code.
 
-export function snapshot() {
+/**
+ * The page's text and its interactive elements, each tagged with a ref. Paged, for long
+ * pages: `textOffset` is where in the text to start, `elementsOffset` which element. Refs
+ * number every element on the page (up to MAX_REFS), not just those in the window, so a
+ * ref from any page of a snapshot stays valid until the next snapshot.
+ */
+export function snapshot(textOffset = 0, elementsOffset = 0) {
   const MAX_TEXT = 20000;
   const MAX_ELEMENTS = 300;
+  const MAX_REFS = 5000;
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -21,10 +28,12 @@ export function snapshot() {
   const elements = [];
   let n = 0;
   for (const el of document.querySelectorAll(selector)) {
-    if (elements.length >= MAX_ELEMENTS) break;
+    if (n >= MAX_REFS) break;
     if (el.disabled || !visible(el)) continue;
     const ref = String(++n);
     el.setAttribute("data-wysebee-ref", ref);
+    // Only the window asked for is described; the rest are numbered and skipped.
+    if (n <= elementsOffset || elements.length >= MAX_ELEMENTS) continue;
     const type = (el.getAttribute("type") || "").toLowerCase();
     const name = (
       el.getAttribute("aria-label") || el.innerText || el.value || el.placeholder || el.title || el.alt || ""
@@ -42,13 +51,73 @@ export function snapshot() {
     elements.push(item);
   }
   const text = document.body ? document.body.innerText : "";
+  const start = Math.min(textOffset, text.length);
+  const textEnd = start + MAX_TEXT;
+  const elementsEnd = elementsOffset + elements.length;
   return {
     url: location.href,
     title: document.title,
-    text: text.slice(0, MAX_TEXT),
-    truncated: text.length > MAX_TEXT,
+    text: text.slice(start, textEnd),
+    truncated: textEnd < text.length,
+    text_offset: start,
+    text_length: text.length,
+    ...(textEnd < text.length ? { next_text_offset: textEnd } : {}),
     elements,
+    elements_offset: elementsOffset,
+    elements_total: n,
+    ...(elementsEnd < n ? { next_elements_offset: elementsEnd } : {}),
   };
+}
+
+/**
+ * What has keyboard focus, after a key press (browser_key): the element, its role and
+ * accessible name, its snapshot ref if it has one, whether the browser shows a focus ring
+ * there (:focus-visible) and what that ring is drawn with, and whether it is on screen.
+ * Focus inside shadow roots is followed; inside a frame, the frame is reported.
+ */
+export function focused() {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (!el || el === document.body || el === document.documentElement) {
+    return { element: "body", note: "Nothing on the page has focus." };
+  }
+  const clean = (s) => String(s || "").trim().replace(/\s+/g, " ").slice(0, 120);
+  const labelled = el.getAttribute("aria-labelledby");
+  const name = clean(
+    el.getAttribute("aria-label") ||
+      (labelled && labelled.split(/\s+/).map((id) => document.getElementById(id)?.textContent || "").join(" ")) ||
+      (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) ||
+      el.closest("label")?.textContent ||
+      el.innerText ||
+      el.getAttribute("alt") ||
+      el.getAttribute("title") ||
+      el.getAttribute("placeholder"),
+  );
+  const tag = el.tagName.toLowerCase();
+  const cs = getComputedStyle(el);
+  const r = el.getBoundingClientRect();
+  let visibleRing = false;
+  try {
+    visibleRing = el.matches(":focus-visible");
+  } catch {
+    /* an old browser: unknown */
+  }
+  const out = {
+    element: `${tag}${el.id ? `#${el.id}` : ""}`,
+    role: el.getAttribute("role") || null,
+    name,
+    focus_visible: visibleRing,
+    indicator: {
+      outline: cs.outlineStyle === "none" ? "none" : `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`,
+      box_shadow: cs.boxShadow === "none" ? "none" : cs.boxShadow.slice(0, 120),
+    },
+    on_screen: r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && r.width > 0 && r.height > 0,
+  };
+  const ref = el.getAttribute("data-wysebee-ref");
+  if (ref) out.ref = ref;
+  if (tag === "a" && el.href) out.href = String(el.href).slice(0, 200);
+  if (tag === "iframe") out.note = "Focus is inside this frame.";
+  return out;
 }
 
 export function click(ref) {

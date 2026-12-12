@@ -249,6 +249,35 @@ check-in.
   viewport end) — except a tab being filmed, whose recording carries on until
   `browser_record` stops it. It never asks, and does nothing when nothing is left showing.
   Wysebee Cloud also leaves a notification from the agent on its Activity page.
+- **Accessibility checks** (2026-12-12): four tools for checking a page the way a person
+  using a screen reader or a keyboard meets it. Each is judged by the tab's site like any
+  page operation, and each can be blocked on its own under **Agent → Permissions**.
+  - `browser_accessibility` (a web development tool): the accessibility tree Chrome gives a
+    screen reader — each node's role, accessible name, heading level and states — read
+    through the debugger (`Accessibility.getFullAXTree`, read only). It also lists nameless
+    links, buttons, images and fields, and headings that skip a level. Arguments: `roles`
+    (e.g. `["heading"]`), `include_text`, and `offset` / `limit` (at most 500) to page
+    through a long tree (`a11y.js`).
+  - `browser_key`: real key presses through the debugger — Tab, Shift+Tab, Enter, Space,
+    Escape, arrows, Home/End, PageUp/PageDown, `repeat` up to 50 — reporting after each
+    press what has focus: its name and role, its snapshot ref, whether a focus ring shows
+    (`:focus-visible`, and the outline or shadow drawn) and whether it is on screen. So a
+    run of Tabs is the page's focus order. Shift is the only modifier, so no page or
+    browser shortcut can be pressed, and typing stays `browser_type`'s (`native_keys.js`,
+    its own one-method whitelist, apart from the mouse's).
+  - `browser_viewport` also emulates display preferences, alone or with a size:
+    `reduced_motion` (`reduce`), `color_scheme` (`dark`/`light`), `forced_colors`
+    (`active`), `contrast` (`more`/`less`) and `media_type` (`print`); `reset` clears
+    them with the size (`Emulation.setEmulatedMedia`). A width of 320 checks reflow.
+  - `browser_snapshot` pages: `text_offset` and `elements_offset` read a long page a
+    window at a time (20,000 characters, 300 elements), and the result says where the next
+    window starts (`next_text_offset`, `next_elements_offset`). Refs number every element
+    on the page, so a ref from any window works until the next snapshot.
+
+  Wysebee Cloud offers a tool only once it knows its name: `browser_key` and
+  `browser_accessibility` need adding to the Chrome agent type's `ops` there, with their
+  schemas, before an agent can call them (the snapshot and viewport arguments need only
+  their schemas).
 - **Permissions**: kinds of request refused on every site, real mouse input (through the
   browser's debugger) among them, and the one machine-wide switch that lets bookmarks be
   read without asking.
@@ -282,7 +311,8 @@ check-in.
 | `scripts/package.mjs` | Builds prod and zips it for the Chrome Web Store. |
 | `policy.js` | Whether an operation runs, asks or is refused. Pure. This file is the safety model. |
 | `page.js`, `devpage.js` | Functions injected into pages. |
-| `native_input.js`, `devtools.js`, `mock.js`, `video.js` | The four debugger whitelists and what uses them. |
+| `native_input.js`, `native_keys.js`, `devtools.js`, `mock.js`, `video.js` | The five debugger whitelists and what uses them. |
+| `a11y.js` | The accessibility tree, flattened for an agent (`browser_accessibility`). Pure. |
 | `webm.js`, `ui/offscreen.js` | Scenario videos: the offscreen recorder, and the WebM duration fix. |
 | `pointer.js`, `recording.js`, `screenshot.js`, `lang.js` | The agent pointer, recording frames and steps, screenshot fitting, language. |
 | `locales/<code>.json` | Every string a person reads, read by the worker and the pages. |

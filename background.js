@@ -22,15 +22,20 @@ import {
 } from "./policy.js";
 import { LANGUAGES, chooseLanguage, format, lookup, resolveLanguage } from "./lang.js";
 import { ALLOWED_METHODS, nativeMouse } from "./native_input.js";
+import { KEY_METHODS, parseKey, pressKey } from "./native_keys.js";
+import { checkTreeArgs, flattenTree } from "./a11y.js";
 import {
   DEVTOOLS_METHODS,
   MAX_EXPRESSION,
   NETWORK_BUFFER,
   RECORDING_DOMAINS,
+  NO_MEDIA,
   Recorder,
+  checkMedia,
   checkViewport,
   evaluationResult,
   responseBody,
+  wantsSize,
 } from "./devtools.js";
 import * as devpage from "./devpage.js";
 import { fitScreenshot } from "./screenshot.js";
@@ -346,6 +351,17 @@ async function cdp(tabId, method, params) {
   } catch (e) {
     console.warn("[wysebee] debugger command failed", tabId, method, e);
     throw new Error(`Real input failed: ${e?.message || e}`);
+  }
+}
+
+// Real key presses (browser_key): only KEY_METHODS — see native_keys.js.
+async function keyCdp(tabId, method, params) {
+  if (!KEY_METHODS.has(method)) throw new Error(`${method} is not allowed.`);
+  try {
+    return await chrome.debugger.sendCommand({ tabId }, method, params);
+  } catch (e) {
+    console.warn("[wysebee] key press failed", tabId, method, e);
+    throw new Error(`The key press failed: ${e?.message || e}`);
   }
 }
 
@@ -1758,7 +1774,11 @@ async function perform(op, args, tab, tabOrigin, blocked) {
       await chrome.tabs.update(tab.id, { active: true });
       return { tab_id: tab.id };
     case "browser_snapshot": {
-      const snap = await runInPage(tab.id, page.snapshot);
+      // Paged: a long page is read a window at a time, from text_offset and elements_offset.
+      const snap = await runInPage(tab.id, page.snapshot, [
+        Math.max(0, Math.trunc(Number(args.text_offset) || 0)),
+        Math.max(0, Math.trunc(Number(args.elements_offset) || 0)),
+      ]);
       // A picture of what was read, for the chat (`with_image`, desktop 0.3+). Only of a
       // tab already in front — a snapshot never switches tabs to take one — and never
       // where screenshots are blocked in the side panel's Settings. It shows what the snapshot
@@ -1936,6 +1956,12 @@ async function perform(op, args, tab, tabOrigin, blocked) {
       return { tab_id: tab.id, ...evaluationResult(res) };
     }
     case "browser_viewport": {
+      // Checked before anything changes: a bad value changes nothing.
+      const media = args.reset ? null : checkMedia(args);
+      const metrics = !args.reset && wantsSize(args) ? checkViewport(args) : null;
+      if (!args.reset && !media && !metrics) {
+        throw new Error("Give a width and height, a display preference (reduced_motion, color_scheme, forced_colors, contrast, media_type), or reset.");
+      }
       const rec = await startDevtools(tab.id);
       if (args.reset) {
         await devCdp(tab.id, "Emulation.clearDeviceMetricsOverride");
@@ -1943,9 +1969,15 @@ async function perform(op, args, tab, tabOrigin, blocked) {
         if (rec.viewport?.userAgent) {
           await devCdp(tab.id, "Emulation.setUserAgentOverride", { userAgent: rec.viewport.userAgent });
         }
+        await devCdp(tab.id, "Emulation.setEmulatedMedia", NO_MEDIA);
         rec.viewport = null;
-      } else {
-        const metrics = checkViewport(args);
+        rec.media = null;
+      }
+      if (media) {
+        await devCdp(tab.id, "Emulation.setEmulatedMedia", media);
+        rec.media = media;
+      }
+      if (metrics) {
         // Remember the real user agent once, so a reset can put it back.
         const original =
           rec.viewport?.userAgent ??
@@ -1958,12 +1990,17 @@ async function perform(op, args, tab, tabOrigin, blocked) {
         rec.viewport = { userAgent: original };
       }
       await new Promise((r) => setTimeout(r, 150));
-      const size = await runInPage(tab.id, () => ({
+      const dims = await runInPage(tab.id, () => ({
         width: innerWidth,
         height: innerHeight,
         device_pixel_ratio: devicePixelRatio,
       }));
-      return { tab_id: tab.id, emulating: !!rec.viewport, ...size };
+      return {
+        tab_id: tab.id,
+        emulating: !!rec.viewport || !!rec.media,
+        ...(rec.media ? { media: rec.media } : {}),
+        ...dims,
+      };
     }
     case "browser_inspect": {
       const res = await runInPage(tab.id, devpage.inspect, [
@@ -1975,6 +2012,25 @@ async function perform(op, args, tab, tabOrigin, blocked) {
       if (!res?.ok) throw new Error(res?.error || "Could not inspect that element.");
       const { ok: _ok, ...element } = res;
       return element;
+    }
+    case "browser_accessibility": {
+      const opts = checkTreeArgs(args);
+      await attachDebugger(tab.id);
+      const { nodes = [] } = await devCdp(tab.id, "Accessibility.getFullAXTree");
+      return { tab_id: tab.id, url: tab.url, ...flattenTree(nodes, opts) };
+    }
+    case "browser_key": {
+      const press = parseKey(args.key, args.repeat ?? 1);
+      await attachDebugger(tab.id);
+      // Where focus is after each press: the focus order, one stop per press.
+      const focus = [];
+      for (let i = 0; i < press.repeat; i += 1) {
+        await pressKey(press, (method, params) => keyCdp(tab.id, method, params));
+        await new Promise((r) => setTimeout(r, 60));
+        focus.push(await runInPage(tab.id, page.focused).catch(() => null));
+      }
+      await waitComplete(tab.id, NAV_TIMEOUT_MS);
+      return { key: `${press.shift ? "Shift+" : ""}${press.key}`, presses: press.repeat, focus };
     }
     case "browser_audit": {
       const res = await runInPage(tab.id, devpage.audit);

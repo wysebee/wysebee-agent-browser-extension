@@ -19,6 +19,7 @@
       "bookmarksQuery": "ブックマークで「{{query}}」を検索",
       "bookmarks": "ブックマークを読み取る",
       "mouseNative": "{{origin}} でマウスを操作（実際の入力）",
+      "key": "{{origin}} で {{key}} を押す",
       "mouse": "{{origin}} でマウスを操作",
       "screenshot": "{{origin}} のスクリーンショットを撮る",
       "activate": "{{origin}} のタブに切り替える",
@@ -30,6 +31,7 @@
       "viewport": "{{origin}} のウィンドウサイズを変更",
       "inspect": "{{origin}} の要素を検査",
       "audit": "{{origin}} のページを監査",
+      "accessibility": "{{origin}} のアクセシビリティツリーを読む",
       "performance": "{{origin}} のパフォーマンスを計測",
       "reload": "{{origin}} のページを再読み込み",
       "mock": "{{origin}} でネットワーク応答を偽装: {{rules}}",
@@ -109,6 +111,10 @@
           "label": "マウスを操作",
           "hint": "押す・動かす・離すを、ページ内でシミュレート。"
         },
+        "browser_key": {
+          "label": "キーを押す",
+          "hint": "Tab、Enter、Escape、矢印キーをブラウザのデバッガー経由で押し、キーボード操作を確認します。フォーカスの移動先を報告します。"
+        },
         "native_input": {
           "label": "実際の入力でマウスを操作",
           "hint": "ブラウザーのデバッガー経由で、あなたの操作と区別できません。"
@@ -156,6 +162,10 @@
         "browser_audit": {
           "label": "ページを監査",
           "hint": "アクセシビリティ、SEO、よくある問題をチェック。"
+        },
+        "browser_accessibility": {
+          "label": "アクセシビリティツリーを読む",
+          "hint": "スクリーンリーダーに渡される役割、名前、見出し、状態。"
         },
         "browser_performance": {
           "label": "パフォーマンスを計測",

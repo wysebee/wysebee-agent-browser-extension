@@ -15,7 +15,7 @@ const REQUEST_KINDS = [
   { group: "reading", ops: ["browser_tabs", "browser_snapshot", "browser_screenshot", "browser_record", "browser_bookmarks"] },
   {
     group: "acting",
-    ops: ["browser_click", "browser_type", "browser_scroll", "browser_drag", "browser_mouse", "native_input"],
+    ops: ["browser_click", "browser_type", "browser_scroll", "browser_drag", "browser_mouse", "browser_key", "native_input"],
   },
   { group: "tabs", ops: ["browser_navigate", "browser_open_tab", "browser_close_tab", "browser_activate"] },
   {
@@ -29,6 +29,7 @@ const REQUEST_KINDS = [
       "browser_viewport",
       "browser_inspect",
       "browser_audit",
+      "browser_accessibility",
       "browser_performance",
       "browser_reload",
       "browser_mock",

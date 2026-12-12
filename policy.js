@@ -84,6 +84,7 @@ export const OPS = new Set([
   "browser_scroll",
   "browser_drag",
   "browser_mouse",
+  "browser_key",
   "browser_bookmarks",
   "browser_record",
   "browser_console",
@@ -93,6 +94,7 @@ export const OPS = new Set([
   "browser_viewport",
   "browser_inspect",
   "browser_audit",
+  "browser_accessibility",
   "browser_performance",
   "browser_reload",
   "browser_mock",
@@ -107,6 +109,7 @@ export const DEVTOOLS_OPS = new Set([
   "browser_viewport",
   "browser_inspect",
   "browser_audit",
+  "browser_accessibility",
   "browser_performance",
   "browser_reload",
   "browser_mock",
@@ -293,6 +296,8 @@ export function summary(op, origin, args) {
       return args.query ? { key: "bookmarksQuery", vars: { query: args.query } } : { key: "bookmarks", vars: {} };
     case "browser_mouse":
       return at(args.native ? "mouseNative" : "mouse");
+    case "browser_key":
+      return { key: "key", vars: { origin, key: String(args.key ?? "").slice(0, 40) } };
     case "browser_screenshot":
       return at("screenshot");
     case "browser_record":
@@ -315,6 +320,8 @@ export function summary(op, origin, args) {
       return at("inspect");
     case "browser_audit":
       return at("audit");
+    case "browser_accessibility":
+      return at("accessibility");
     case "browser_performance":
       return at("performance");
     case "browser_reload":

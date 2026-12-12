@@ -19,6 +19,7 @@
       "bookmarksQuery": "在你的書籤中搜尋「{{query}}」",
       "bookmarks": "讀取你的書籤",
       "mouseNative": "在 {{origin}} 上使用滑鼠（真實輸入）",
+      "key": "在 {{origin}} 上按 {{key}}",
       "mouse": "在 {{origin}} 上使用滑鼠",
       "screenshot": "擷取 {{origin}} 的螢幕截圖",
       "activate": "切換到 {{origin}} 上的分頁",
@@ -30,6 +31,7 @@
       "viewport": "變更 {{origin}} 的視窗大小",
       "inspect": "檢查 {{origin}} 上的一個元素",
       "audit": "稽核 {{origin}} 上的網頁",
+      "accessibility": "讀取 {{origin}} 上的無障礙樹",
       "performance": "測量 {{origin}} 的效能",
       "reload": "重新載入 {{origin}} 上的網頁",
       "mock": "在 {{origin}} 上模擬網路回應：{{rules}}",
@@ -109,6 +111,10 @@
           "label": "使用滑鼠",
           "hint": "按下、移動與放開，在網頁中模擬。"
         },
+        "browser_key": {
+          "label": "按鍵",
+          "hint": "透過瀏覽器偵錯工具按 Tab、Enter、Esc 和方向鍵，檢查鍵盤可及性，並回報焦點落在哪裡。"
+        },
         "native_input": {
           "label": "以真實輸入使用滑鼠",
           "hint": "透過瀏覽器的偵錯工具，與你本人的操作無法區分。"
@@ -156,6 +162,10 @@
         "browser_audit": {
           "label": "稽核網頁",
           "hint": "檢查無障礙、SEO 與常見問題。"
+        },
+        "browser_accessibility": {
+          "label": "讀取無障礙樹",
+          "hint": "螢幕閱讀器取得的角色、名稱、標題和狀態。"
         },
         "browser_performance": {
           "label": "測量效能",

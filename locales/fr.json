@@ -19,6 +19,7 @@
       "bookmarksQuery": "Rechercher « {{query}} » dans vos favoris",
       "bookmarks": "Lire vos favoris",
       "mouseNative": "Utiliser la souris sur {{origin}} (saisie réelle)",
+      "key": "Appuyer sur {{key}} sur {{origin}}",
       "mouse": "Utiliser la souris sur {{origin}}",
       "screenshot": "Faire une capture d'écran de {{origin}}",
       "activate": "Passer à un onglet sur {{origin}}",
@@ -30,6 +31,7 @@
       "viewport": "Changer la taille de la fenêtre sur {{origin}}",
       "inspect": "Inspecter un élément sur {{origin}}",
       "audit": "Auditer la page sur {{origin}}",
+      "accessibility": "Lire l'arbre d'accessibilité sur {{origin}}",
       "performance": "Mesurer les performances sur {{origin}}",
       "reload": "Recharger la page sur {{origin}}",
       "mock": "Simuler des réponses réseau sur {{origin}} : {{rules}}",
@@ -109,6 +111,10 @@
           "label": "Utiliser la souris",
           "hint": "Appuyer, déplacer et relâcher, simulés dans la page."
         },
+        "browser_key": {
+          "label": "Appuyer sur des touches",
+          "hint": "Tab, Entrée, Échap et flèches, par le débogueur du navigateur, pour vérifier l'accès au clavier. Indique où va le focus."
+        },
         "native_input": {
           "label": "Utiliser la souris avec une saisie réelle",
           "hint": "Via le débogueur du navigateur, impossible à distinguer de vous."
@@ -156,6 +162,10 @@
         "browser_audit": {
           "label": "Auditer des pages",
           "hint": "Vérifier l'accessibilité, le SEO et les erreurs courantes."
+        },
+        "browser_accessibility": {
+          "label": "Lire l'arbre d'accessibilité",
+          "hint": "Rôles, noms, titres et états, tels qu'un lecteur d'écran les reçoit."
         },
         "browser_performance": {
           "label": "Mesurer les performances",
